@@ -8,7 +8,7 @@ class NovaGamesApp extends StatelessWidget {
   const NovaGamesApp({super.key});
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'NOVA GAMES HUB', debugShowCheckedModeBanner: false,
+    title: 'NOVA GAMES', debugShowCheckedModeBanner: false,
     theme: ThemeData(brightness: Brightness.dark, scaffoldBackgroundColor: bg,
       colorScheme: ColorScheme.fromSeed(seedColor: violet, brightness: Brightness.dark), useMaterial3: true),
     home: const NovaHome());
@@ -56,7 +56,7 @@ class _NovaHomeState extends State<NovaHome> {
   }
   @override
   Widget build(BuildContext context) {
-    final pages = [_home(), _cloud(), _library(), _graphics()];
+    final pages = [_home(), _downloads(), _library(), _booster()];
     return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
       appBar: AppBar(backgroundColor: bg, title: const Row(children: [
         Icon(Icons.hexagon, color: cyan), SizedBox(width: 8),
@@ -68,9 +68,9 @@ class _NovaHomeState extends State<NovaHome> {
         onDestinationSelected: (v) => setState(() => tab = v),
         destinations: const [
           NavigationDestination(icon: Icon(Icons.home_rounded), label: 'الرئيسية'),
-          NavigationDestination(icon: Icon(Icons.cloud), label: 'السحابي'),
+          NavigationDestination(icon: Icon(Icons.download), label: 'التنزيلات'),
           NavigationDestination(icon: Icon(Icons.sports_esports), label: 'المكتبة'),
-          NavigationDestination(icon: Icon(Icons.tune), label: 'Graphics Lab'),
+          NavigationDestination(icon: Icon(Icons.speed), label: 'Booster'),
         ]),
     ));
   }
@@ -80,12 +80,12 @@ class _NovaHomeState extends State<NovaHome> {
       gradient: const LinearGradient(colors: [Color(0xFF38206F), Color(0xFF10445A)])),
       child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('كل عالم الألعاب في مكان واحد', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
-        SizedBox(height: 8), Text('Cloud Gaming • PC • PlayStation • Mobile'),
-        SizedBox(height: 14), Text('اختر: بث سحابي أو تنزيل رسمي', style: TextStyle(color: cyan, fontWeight: FontWeight.bold)),
+        SizedBox(height: 8), Text('تنزيل رسمي • مكتبتك • تحسين تجربة اللعب'),
+        SizedBox(height: 14), Text('نزّل الألعاب المتوافقة وثبّتها على جهازك من مصادرها الرسمية', style: TextStyle(color: cyan, fontWeight: FontWeight.bold)),
       ])),
     const SizedBox(height: 16),
-    _service(Icons.cloud, 'NOVA CLOUD GAMING', 'GeForce NOW وخدمات اللعب السحابي', 'استكشف', () => setState(() => tab = 1)),
-    _service(Icons.download, 'DOWNLOAD & INSTALL', 'ألعاب الكمبيوتر والجوال من المتاجر الرسمية', 'تصفح', () => setState(() => tab = 2)),
+    _service(Icons.download, 'NOVA DOWNLOAD CENTER', 'اكتشف الألعاب وافتح صفحة تنزيلها الرسمية', 'تصفح', () => setState(() => tab = 1)),
+    _service(Icons.speed, 'NOVA GAME BOOSTER', 'أدوات وإرشادات لتحسين تجربة اللعب على جهازك', 'تحسين', () => setState(() => tab = 3)),
     const SizedBox(height: 12), const Text('GAME STORES', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
     _platform('Steam','مكتبة ألعاب الكمبيوتر والألعاب المجانية','https://store.steampowered.com/'),
     _platform('Epic Games Store','ألعاب مجانية وعروض المتجر','https://store.epicgames.com/'),
@@ -95,17 +95,18 @@ class _NovaHomeState extends State<NovaHome> {
     const Text('NOVA يجمع الكتالوج والروابط. التنزيل والتشغيل يتم عبر المنصة الرسمية حسب دعم جهازك وبلدك واشتراكك.', style: TextStyle(color: Colors.white60, fontSize: 12)),
   ]);
 
-  Widget _cloud() => ListView(padding: const EdgeInsets.all(16), children: [
-    const Text('CLOUD GAMING', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
-    const Text('بث الألعاب من خوادم الخدمة من دون تنزيل ملفات اللعبة كاملة على هاتفك.'),
-    const SizedBox(height: 14),
-    _cloudTile('NVIDIA GeForce NOW','ألعاب الكمبيوتر المدعومة من مكتبات المتاجر المرتبطة. توفر الألعاب حسب المنطقة والاشتراك.','https://www.nvidia.com/geforce-now/'),
-    _cloudTile('Xbox Cloud Gaming','بث ألعاب مختارة حسب الاشتراك والمنطقة والجهاز.','https://www.xbox.com/cloud-gaming'),
-    _cloudTile('Boosteroid','خدمة بث ألعاب سحابية؛ تحقق من توفرها في منطقتك.','https://boosteroid.com/'),
-    _cloudTile('PlayStation Remote Play','بث من جهاز PS4 أو PS5 الذي تملكه؛ ليست خدمة سحابية مستقلة.','https://www.playstation.com/remote-play/'),
-    _cloudTile('Steam Link','بث ألعاب Steam من كمبيوترك إلى هاتفك عبر الشبكة.','https://store.steampowered.com/steamlink/about/'),
+  Widget _downloads() => ListView(padding: const EdgeInsets.all(16), children: [
+    const Text('NOVA DOWNLOAD CENTER', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
     const SizedBox(height: 8),
-    const Text('4K و120 FPS غير مضمونتين؛ تعتمدان على الخدمة والاشتراك واللعبة والجهاز والإنترنت.', style: TextStyle(color: Colors.orangeAccent, fontSize: 12)),
+    const Text('نزّل اللعبة إلى جهازك عبر المتجر أو الناشر الرسمي، ثم ثبّتها بالطريقة التي يدعمها نظامك.'),
+    const SizedBox(height: 14),
+    _platform('Google Play','تنزيل ألعاب Android وتثبيتها على الهاتف','https://play.google.com/store/games'),
+    _platform('Steam','تنزيل ألعاب Windows عبر عميل Steam','https://store.steampowered.com/about/'),
+    _platform('Epic Games Store','تنزيل ألعاب الكمبيوتر عبر Epic Games Launcher','https://store.epicgames.com/download'),
+    _platform('Riot Games','تنزيل ألعاب Riot للكمبيوتر','https://www.riotgames.com/'),
+    _platform('PlayStation','اكتشف ألعاب PS4 وPS5؛ التثبيت يتم على جهاز PlayStation','https://www.playstation.com/'),
+    const SizedBox(height: 10),
+    const Text('مهم: NOVA لا ينسخ ملفات الألعاب المحمية ولا يثبّت ألعاب Windows أو PlayStation مباشرة على Android. كل لعبة تحتاج نسخة متوافقة وترخيصاً ومساحة كافية.', style: TextStyle(color: Colors.orangeAccent, fontSize: 12)),
   ]);
 
   Widget _library() {
@@ -132,18 +133,19 @@ class _NovaHomeState extends State<NovaHome> {
     ]);
   }
 
-  Widget _graphics() => ListView(padding: const EdgeInsets.all(16), children: [
-    const Text('GRAPHICS LAB', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
-    const SizedBox(height: 8), const Text('خيارات عرض مستهدفة حسب دعم جهازك أو مزود البث.'),
-    _setting('الدقة','1080p • 1440p • 4K'),
-    _setting('معدل الإطارات','30 • 60 • 90 • 120 FPS'),
-    _setting('أوضاع البث','جودة أعلى / توازن / استجابة أسرع'),
-    const Text('هذه تفضيلات وليست فرضاً تقنياً؛ القرار النهائي للخدمة واللعبة والشاشة والجهاز.', style: TextStyle(color: Colors.orangeAccent, fontSize: 12)),
-    const SizedBox(height: 16), const Text('PLATFORM HUBS', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-    _platform('Steam','متجر ومكتبة ألعاب الكمبيوتر','https://store.steampowered.com/'),
-    _platform('Epic Games','المتجر الرسمي','https://store.epicgames.com/'),
-    _platform('Riot Games','منصة ألعاب Riot','https://www.riotgames.com/'),
-    _platform('PlayStation','موقع PlayStation الرسمي','https://www.playstation.com/'),
+  Widget _booster() => ListView(padding: const EdgeInsets.all(16), children: [
+    const Text('NOVA GAME BOOSTER', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
+    const SizedBox(height: 8),
+    const Text('مركز أدوات يساعدك على تجهيز الهاتف قبل اللعب. لا يمكن للتطبيق زيادة قدرة المعالج أو الذاكرة فعلياً، والنتيجة تعتمد على جهازك واللعبة.'),
+    const SizedBox(height: 14),
+    _setting('وضع اللعب','فعّل وضع عدم الإزعاج من إعدادات Android قبل اللعب'),
+    _setting('الأداء','أغلق التطبيقات التي لا تحتاجها يدوياً واترك مساحة تخزين كافية'),
+    _setting('الحرارة','تجنب اللعب أثناء شحن الهاتف إذا ارتفعت حرارته'),
+    _setting('الشبكة','استخدم اتصالاً مستقراً وأوقف التنزيلات الكبيرة أثناء اللعب'),
+    _setting('الشاشة','اختر معدل التحديث المدعوم من إعدادات شاشة جهازك'),
+    const SizedBox(height: 12),
+    _platform('إعدادات Android','افتح إعدادات الهاتف لإدارة البطارية والشاشة والتطبيقات','https://support.google.com/android/'),
+    const Text('NOVA Booster لا يتجاوز قيود Android، ولا ينظف RAM بالقوة أو يَعِد بزيادة FPS غير مضمونة. أدوات التحكم المباشر بالجهاز تتطلب صلاحيات Android واختباراً على كل جهاز.', style: TextStyle(color: Colors.orangeAccent, fontSize: 12)),
   ]);
 
   Widget _gameTile(GameEntry g) => Card(color: panel, margin: const EdgeInsets.only(top: 9),
