@@ -37,3 +37,7 @@ This document defines the minimum production security gate for NOVA CLOUD GAMING
 - [ ] Security alerts and backups configured.
 - [ ] Android APK is release-signed; Windows installer is code-signed if distributed publicly.
 - [ ] Build and integration tests pass on the actual deployed endpoint.
+
+
+## Queue data access
+The queue API requires a verified Firebase user, writes requests to the server-managed `queueRequests` collection, caps each user at three waiting requests, and enforces UID ownership on status reads. Client Firestore rules deny access to `queueRequests`, `oauthStates`, and `platformIdentities`. The API queue remains a tracking prototype with no GPU worker. Deploy the updated rules and configure Firestore TTL for `expiresAt` before relying on automatic cleanup.
