@@ -49,10 +49,10 @@ class _NovaAuthPanelState extends State<NovaAuthPanel> {
         if (user != null) {
           await user.updateDisplayName(_name.text.trim());
           await user.sendEmailVerification();
-          await _saveProfile(user, _name.text.trim());
         }
+        await auth.signOut();
         if (mounted) {
-          setState(() => _message = 'تم إنشاء الحساب. تحقق من بريدك الإلكتروني لتأكيده.');
+          setState(() => _message = 'تم إنشاء الحساب. أكّد بريدك الإلكتروني أولاً، ثم سجّل الدخول.');
         }
       } else {
         credential = await auth.signInWithEmailAndPassword(
@@ -60,7 +60,16 @@ class _NovaAuthPanelState extends State<NovaAuthPanel> {
           password: _password.text,
         );
         if (credential.user != null) {
-          await _saveProfile(credential.user!, credential.user!.displayName ?? '');
+          await credential.user!.reload();
+          final verifiedUser = auth.currentUser;
+          if (verifiedUser == null || !verifiedUser.emailVerified) {
+            await auth.signOut();
+            if (mounted) {
+              setState(() => _message = 'يجب تأكيد البريد الإلكتروني قبل استخدام حساب NOVA. تحقق من رسالة التأكيد ثم أعد تسجيل الدخول.');
+            }
+            return;
+          }
+          await _saveProfile(verifiedUser, verifiedUser.displayName ?? '');
         }
       }
     } on FirebaseAuthException catch (error) {
