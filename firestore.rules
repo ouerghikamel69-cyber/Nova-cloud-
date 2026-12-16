@@ -1,10 +1,15 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /users/{userId} {
-      allow read: if request.auth != null && request.auth.uid == userId;
-      allow create, update: if request.auth != null
+    function signedInAndVerified(userId) {
+      return request.auth != null
         && request.auth.uid == userId
+        && request.auth.token.email_verified == true;
+    }
+
+    match /users/{userId} {
+      allow read: if signedInAndVerified(userId);
+      allow create, update: if signedInAndVerified(userId)
         && request.resource.data.keys().hasOnly([
           'uid', 'email', 'displayName', 'createdAt', 'updatedAt'
         ])
