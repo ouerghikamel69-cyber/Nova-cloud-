@@ -12,6 +12,25 @@ const STEAM_ENDPOINT = "https://steamcommunity.com/openid/login";
 const STATE_TTL_MS = 10 * 60 * 1000;
 const sessions = new Map();
 const waiting = [];
+const requestWindows = new Map();
+const RATE_WINDOW_MS = 60_000;
+const RATE_LIMIT = 90;
+function rateLimit(req) {
+  const key = req.socket.remoteAddress || "unknown";
+  const now = Date.now();
+  const current = requestWindows.get(key);
+  if (!current || now - current.startedAt >= RATE_WINDOW_MS) {
+    requestWindows.set(key, { startedAt: now, count: 1 });
+    return true;
+  }
+  current.count += 1;
+  return current.count <= RATE_LIMIT;
+}
+function originAllowed(req) {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  return CORS_ORIGIN !== "null" && origin === CORS_ORIGIN;
+}
 
 if (!process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
   console.warn("FIREBASE_SERVICE_ACCOUNT_JSON is missing; authenticated API routes will return 503.");
@@ -25,6 +44,10 @@ function send(res, status, data, extraHeaders = {}) {
   res.writeHead(status, {
     "content-type": "application/json; charset=utf-8",
     "cache-control": "no-store",
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "no-referrer",
+    "permissions-policy": "camera=(), microphone=(), geolocation=()",
+    "cross-origin-resource-policy": "same-site",
     "access-control-allow-origin": CORS_ORIGIN,
     "access-control-allow-methods": "GET,POST,OPTIONS",
     "access-control-allow-headers": "content-type,authorization",
@@ -88,6 +111,8 @@ async function validateSteamResponse(params, expectedReturnTo) {
 }
 
 const server = http.createServer(async (req, res) => {
+  if (!originAllowed(req)) return send(res, 403, { error: "Origin not allowed." });
+  if (!rateLimit(req)) return send(res, 429, { error: "Too many requests. Try again later." }, { "retry-after": "60" });
   if (req.method === "OPTIONS") return send(res, 204, {});
   const url = new URL(req.url || "/", "http://localhost");
   try {
