@@ -7,6 +7,20 @@ service cloud.firestore {
         && request.auth.token.email_verified == true;
     }
 
+    // Queue requests are server-managed. Clients must use the authenticated API;
+    // Firebase Admin SDK on the server bypasses these client rules.
+    match /queueRequests/{requestId} {
+      allow read, write: if false;
+    }
+
+    match /platformIdentities/{identityId} {
+      allow read, write: if false;
+    }
+
+    match /oauthStates/{stateId} {
+      allow read, write: if false;
+    }
+
     match /users/{userId} {
       allow read: if signedInAndVerified(userId);
       allow create, update: if signedInAndVerified(userId)
