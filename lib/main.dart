@@ -1,374 +1,171 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 void main() => runApp(const NovaGamesApp());
-
-const bg = Color(0xFF090D18);
-const panel = Color(0xFF151D2E);
-const violet = Color(0xFF8B5CF6);
-const cyan = Color(0xFF22D3EE);
+const bg = Color(0xFF080B14), panel = Color(0xFF141B2B), violet = Color(0xFF8B5CF6), cyan = Color(0xFF22D3EE);
 
 class NovaGamesApp extends StatelessWidget {
   const NovaGamesApp({super.key});
-
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'NOVA GAMES',
-      theme: ThemeData(
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: bg,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: violet,
-          brightness: Brightness.dark,
-          surface: panel,
-        ),
-        useMaterial3: true,
-        fontFamily: 'Roboto',
-      ),
-      home: const NovaHome(),
-    );
-  }
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'NOVA GAMES HUB', debugShowCheckedModeBanner: false,
+    theme: ThemeData(brightness: Brightness.dark, scaffoldBackgroundColor: bg,
+      colorScheme: ColorScheme.fromSeed(seedColor: violet, brightness: Brightness.dark), useMaterial3: true),
+    home: const NovaHome());
 }
 
-class Game {
-  final String title;
-  final String category;
-  final String platform;
-  final int points;
-  final IconData icon;
-  const Game(this.title, this.category, this.platform, this.points, this.icon);
+class GameEntry {
+  final String name, genre, platform, store, url;
+  final bool free;
+  const GameEntry(this.name,this.genre,this.platform,this.store,this.url,{this.free=false});
 }
-
-const games = <Game>[
-  Game('Rocket League', 'رياضة وسيارات', 'PC • Console', 900, Icons.sports_soccer),
-  Game('Stardew Valley', 'مغامرات ومحاكاة', 'PC • Android', 450, Icons.agriculture),
-  Game('Hades', 'أكشن ومغامرات', 'PC • Console', 700, Icons.local_fire_department),
-  Game('Celeste', 'منصات', 'PC • Console', 550, Icons.landscape),
+const games = <GameEntry>[
+  GameEntry('Counter-Strike 2','FPS تنافسي','PC','Steam','https://store.steampowered.com/app/730/CounterStrike_2/',free:true),
+  GameEntry('Dota 2','MOBA','PC','Steam','https://store.steampowered.com/app/570/Dota_2/',free:true),
+  GameEntry('Apex Legends','Battle Royale','PC / Console','Steam','https://store.steampowered.com/app/1172470/Apex_Legends/',free:true),
+  GameEntry('Team Fortress 2','FPS','PC','Steam','https://store.steampowered.com/app/440/Team_Fortress_2/',free:true),
+  GameEntry('Warframe','Action RPG','PC / Console','Steam','https://store.steampowered.com/app/230410/Warframe/',free:true),
+  GameEntry('THE FINALS','FPS','PC / Console','Steam','https://store.steampowered.com/app/2073850/THE_FINALS/',free:true),
+  GameEntry('PUBG: BATTLEGROUNDS','Battle Royale','PC / Console','Steam','https://store.steampowered.com/app/578080/PUBG_BATTLEGROUNDS/',free:true),
+  GameEntry('Marvel Rivals','Hero Shooter','PC / Console','Steam','https://store.steampowered.com/app/2767030/Marvel_Rivals/',free:true),
+  GameEntry('VALORANT','تصويب تكتيكي','PC','Riot Games','https://playvalorant.com/',free:true),
+  GameEntry('League of Legends','MOBA','PC','Riot Games','https://www.leagueoflegends.com/',free:true),
+  GameEntry('Fortnite','Battle Royale','PC / Console / Mobile','Epic Games','https://store.epicgames.com/en-US/p/fortnite',free:true),
+  GameEntry('Rocket League','رياضة وسيارات','PC / Console','Epic Games','https://store.epicgames.com/en-US/p/rocket-league',free:true),
+  GameEntry('Genshin Impact','عالم مفتوح RPG','PC / Mobile / Console','HoYoverse','https://genshin.hoyoverse.com/',free:true),
+  GameEntry('Honkai: Star Rail','RPG','PC / Mobile / Console','HoYoverse','https://hsr.hoyoverse.com/',free:true),
+  GameEntry('Fall Guys','Party','PC / Console','Epic Games','https://store.epicgames.com/en-US/p/fall-guys',free:true),
+  GameEntry('The Sims 4','محاكاة','PC / Console','EA app','https://www.ea.com/games/the-sims/the-sims-4',free:true),
+  GameEntry('Brawlhalla','قتال','PC / Console / Mobile','Ubisoft','https://www.brawlhalla.com/',free:true),
+  GameEntry('Call of Duty: Warzone','Battle Royale','PC / Console','Steam','https://store.steampowered.com/app/1962663/Call_of_Duty_Warzone/',free:true),
+  GameEntry('Minecraft','Sandbox','PC / Console / Mobile','Minecraft','https://www.minecraft.net/'),
+  GameEntry('Roblox','منصة ألعاب','PC / Mobile / Console','Roblox','https://www.roblox.com/download',free:true),
 ];
 
 class NovaHome extends StatefulWidget {
   const NovaHome({super.key});
-
   @override
   State<NovaHome> createState() => _NovaHomeState();
 }
-
 class _NovaHomeState extends State<NovaHome> {
   int tab = 0;
-  int points = 250;
-  final List<String> history = ['مرحباً بك في NOVA GAMES'];
-
-  void addDemoPoints() {
-    setState(() {
-      points += 100;
-      history.insert(0, '+100 نقطة — مكافأة تجريبية');
-    });
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('أضيفت 100 نقطة تجريبية إلى رصيد العرض.')),
-    );
+  String filter = 'الكل', search = '';
+  Future<void> openLink(String url) async {
+    final ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    if (!ok && mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر فتح الرابط.')));
   }
-
-  void redeem(Game game) {
-    if (points < game.points) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('رصيد النقاط غير كافٍ.')),
-      );
-      return;
-    }
-    setState(() {
-      points -= game.points;
-      history.insert(0, 'طلب استبدال تجريبي: ${game.title} (-${game.points})');
-    });
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('تم تسجيل الاستبدال التجريبي داخل التطبيق.')),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final pages = [
-      _home(),
-      _library(),
-      _rewards(),
-      _profile(),
-    ];
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        appBar: AppBar(
-          backgroundColor: bg,
-          title: const Row(
-            children: [
-              Icon(Icons.hexagon, color: cyan),
-              SizedBox(width: 8),
-              Text('NOVA ', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.4)),
-              Text('GAMES', style: TextStyle(color: cyan, fontWeight: FontWeight.w900)),
-            ],
-          ),
-          actions: [
-            Padding(
-              padding: const EdgeInsetsDirectional.only(end: 16),
-              child: Center(
-                child: _pointsChip(),
-              ),
-            ),
-          ],
-        ),
-        body: SafeArea(child: pages[tab]),
-        bottomNavigationBar: NavigationBar(
-          backgroundColor: panel,
-          selectedIndex: tab,
-          onDestinationSelected: (value) => setState(() => tab = value),
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.home_rounded), label: 'الرئيسية'),
-            NavigationDestination(icon: Icon(Icons.sports_esports), label: 'الألعاب'),
-            NavigationDestination(icon: Icon(Icons.stars_rounded), label: 'المكافآت'),
-            NavigationDestination(icon: Icon(Icons.person), label: 'حسابي'),
-          ],
-        ),
-      ),
-    );
+    final pages = [_home(), _cloud(), _library(), _graphics()];
+    return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
+      appBar: AppBar(backgroundColor: bg, title: const Row(children: [
+        Icon(Icons.hexagon, color: cyan), SizedBox(width: 8),
+        Text('NOVA ', style: TextStyle(fontWeight: FontWeight.w900)),
+        Text('GAMES HUB', style: TextStyle(color: cyan, fontWeight: FontWeight.w900)),
+      ])),
+      body: SafeArea(child: pages[tab]),
+      bottomNavigationBar: NavigationBar(backgroundColor: panel, selectedIndex: tab,
+        onDestinationSelected: (v) => setState(() => tab = v),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.home_rounded), label: 'الرئيسية'),
+          NavigationDestination(icon: Icon(Icons.cloud), label: 'السحابي'),
+          NavigationDestination(icon: Icon(Icons.sports_esports), label: 'المكتبة'),
+          NavigationDestination(icon: Icon(Icons.tune), label: 'Graphics Lab'),
+        ]),
+    ));
   }
 
-  Widget _pointsChip() => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        decoration: BoxDecoration(
-          color: violet.withOpacity(.18),
-          borderRadius: BorderRadius.circular(30),
-          border: Border.all(color: violet.withOpacity(.55)),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.stars, color: Colors.amber, size: 17),
-            const SizedBox(width: 5),
-            Text('$points', style: const TextStyle(fontWeight: FontWeight.bold)),
-          ],
-        ),
-      );
+  Widget _home() => ListView(padding: const EdgeInsets.all(16), children: [
+    Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(borderRadius: BorderRadius.circular(24),
+      gradient: const LinearGradient(colors: [Color(0xFF38206F), Color(0xFF10445A)])),
+      child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('كل عالم الألعاب في مكان واحد', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
+        SizedBox(height: 8), Text('Cloud Gaming • PC • PlayStation • Mobile'),
+        SizedBox(height: 14), Text('اختر: بث سحابي أو تنزيل رسمي', style: TextStyle(color: cyan, fontWeight: FontWeight.bold)),
+      ])),
+    const SizedBox(height: 16),
+    _service(Icons.cloud, 'NOVA CLOUD GAMING', 'GeForce NOW وخدمات اللعب السحابي', 'استكشف', () => setState(() => tab = 1)),
+    _service(Icons.download, 'DOWNLOAD & INSTALL', 'ألعاب الكمبيوتر والجوال من المتاجر الرسمية', 'تصفح', () => setState(() => tab = 2)),
+    const SizedBox(height: 12), const Text('GAME STORES', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+    _platform('Steam','مكتبة ألعاب الكمبيوتر والألعاب المجانية','https://store.steampowered.com/'),
+    _platform('Epic Games Store','ألعاب مجانية وعروض المتجر','https://store.epicgames.com/'),
+    _platform('Riot Games','VALORANT وLeague of Legends','https://www.riotgames.com/'),
+    _platform('PlayStation','ألعاب PS4 وPS5 والمتجر الرسمي','https://www.playstation.com/'),
+    _platform('Google Play','ألعاب Android','https://play.google.com/store/games'),
+    const Text('NOVA يجمع الكتالوج والروابط. التنزيل والتشغيل يتم عبر المنصة الرسمية حسب دعم جهازك وبلدك واشتراكك.', style: TextStyle(color: Colors.white60, fontSize: 12)),
+  ]);
 
-  Widget _home() => ListView(
-        padding: const EdgeInsets.all(18),
-        children: [
-          Container(
-            padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(24),
-              gradient: const LinearGradient(
-                colors: [Color(0xFF33206D), Color(0xFF12364D)],
-                begin: Alignment.topRight,
-                end: Alignment.bottomLeft,
-              ),
-            ),
-            child: const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('عالم الألعاب يبدأ هنا', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
-                SizedBox(height: 8),
-                Text('اكتشف ألعابك، تابع مكتبتك، واجمع NOVA POINTS.'),
-                SizedBox(height: 18),
-                Row(children: [
-                  Icon(Icons.bolt, color: Colors.amber),
-                  SizedBox(width: 6),
-                  Text('العب • اجمع • استبدل', style: TextStyle(fontWeight: FontWeight.bold)),
-                ]),
-              ],
-            ),
-          ),
-          const SizedBox(height: 18),
-          _sectionTitle('مركز المكافآت', 'كل عملية شراء مؤهلة تكافئك بالنقاط'),
-          _actionCard(
-            icon: Icons.stars,
-            title: 'NOVA POINTS',
-            subtitle: 'رصيدك الحالي: $points نقطة',
-            button: 'عرض المكافآت',
-            onTap: () => setState(() => tab = 2),
-          ),
-          const SizedBox(height: 18),
-          _sectionTitle('خدمات نوفا', 'مساحة واحدة لعالم الألعاب'),
-          _actionCard(
-            icon: Icons.cloud_queue,
-            title: 'NOVA CLOUD',
-            subtitle: 'واجهة سحابية تجريبية — تتطلب مزود بث لتشغيل الألعاب فعلياً.',
-            button: 'استكشاف',
-            onTap: () => _info('NOVA CLOUD', 'هذه واجهة أولية. البث السحابي الفعلي يحتاج خوادم GPU ومزود خدمة مرخصاً واتصالاً آمناً.'),
-          ),
-          _actionCard(
-            icon: Icons.tune,
-            title: 'GRAPHICS LAB',
-            subtitle: 'إعدادات عرض مقترحة: 720p / 1080p / 1440p / 4K و 30–120 FPS.',
-            button: 'فتح الإعدادات',
-            onTap: () => _info('GRAPHICS LAB', 'هذه إعدادات واجهة فقط؛ الأداء الفعلي يعتمد على الجهاز واللعبة ومزود البث.'),
-          ),
-          const SizedBox(height: 18),
-          _sectionTitle('مختارة لك', 'ألعاب ومتاجر رسمية'),
-          ...games.take(2).map(_gameTile),
-        ],
-      );
+  Widget _cloud() => ListView(padding: const EdgeInsets.all(16), children: [
+    const Text('CLOUD GAMING', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
+    const Text('بث الألعاب من خوادم الخدمة من دون تنزيل ملفات اللعبة كاملة على هاتفك.'),
+    const SizedBox(height: 14),
+    _cloudTile('NVIDIA GeForce NOW','ألعاب الكمبيوتر المدعومة من مكتبات المتاجر المرتبطة. توفر الألعاب حسب المنطقة والاشتراك.','https://www.nvidia.com/geforce-now/'),
+    _cloudTile('Xbox Cloud Gaming','بث ألعاب مختارة حسب الاشتراك والمنطقة والجهاز.','https://www.xbox.com/cloud-gaming'),
+    _cloudTile('Boosteroid','خدمة بث ألعاب سحابية؛ تحقق من توفرها في منطقتك.','https://boosteroid.com/'),
+    _cloudTile('PlayStation Remote Play','بث من جهاز PS4 أو PS5 الذي تملكه؛ ليست خدمة سحابية مستقلة.','https://www.playstation.com/remote-play/'),
+    _cloudTile('Steam Link','بث ألعاب Steam من كمبيوترك إلى هاتفك عبر الشبكة.','https://store.steampowered.com/steamlink/about/'),
+    const SizedBox(height: 8),
+    const Text('4K و120 FPS غير مضمونتين؛ تعتمدان على الخدمة والاشتراك واللعبة والجهاز والإنترنت.', style: TextStyle(color: Colors.orangeAccent, fontSize: 12)),
+  ]);
 
-  Widget _library() => ListView(
-        padding: const EdgeInsets.all(18),
-        children: [
-          const Text('مكتبة الألعاب', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 6),
-          const Text('اكتشف الألعاب وتحقق من المنصة والمتجر الرسمي قبل الشراء.'),
-          const SizedBox(height: 16),
-          ...games.map(_gameTile),
-          _actionCard(
-            icon: Icons.storefront,
-            title: 'متاجر الألعاب الرسمية',
-            subtitle: 'Steam و Epic Games Store و Google Play',
-            button: 'معلومات',
-            onTap: () => _info('المتاجر الرسمية', 'ستتم إضافة روابط المتاجر والتحقق من الشراء بعد ربط خدماتها الرسمية.'),
-          ),
-        ],
-      );
-
-  Widget _gameTile(Game game) => Card(
-        color: panel,
-        margin: const EdgeInsets.only(bottom: 12),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        child: ListTile(
-          contentPadding: const EdgeInsets.all(14),
-          leading: CircleAvatar(
-            backgroundColor: violet.withOpacity(.2),
-            child: Icon(game.icon, color: cyan),
-          ),
-          title: Text(game.title, style: const TextStyle(fontWeight: FontWeight.bold)),
-          subtitle: Text('${game.category} • ${game.platform}\nاستبدال تجريبي: ${game.points} نقطة'),
-          isThreeLine: true,
-          trailing: const Icon(Icons.chevron_left),
-          onTap: () => _info(game.title, 'هذه بطاقة تعريف تجريبية. لا يتم بيع اللعبة أو منح ترخيص لها من هذا الإصدار. استخدم المتجر الرسمي.'),
-        ),
-      );
-
-  Widget _rewards() => ListView(
-        padding: const EdgeInsets.all(18),
-        children: [
-          const Text('NOVA POINTS', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(22),
-              gradient: const LinearGradient(colors: [Color(0xFF49318A), Color(0xFF124B62)]),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('رصيد النقاط', style: TextStyle(color: Colors.white70)),
-                Text('$points', style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w900)),
-                const Text('نقطة', style: TextStyle(color: Colors.white70)),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          _actionCard(
-            icon: Icons.card_giftcard,
-            title: 'جرّب نظام النقاط',
-            subtitle: 'إضافة 100 نقطة للعرض التجريبي فقط — ليست مكافأة شراء حقيقية.',
-            button: 'إضافة نقاط تجريبية',
-            onTap: addDemoPoints,
-          ),
-          const SizedBox(height: 12),
-          const Text('ألعاب قابلة للاستبدال (عرض تجريبي)', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 8),
-          ...games.map((game) => Card(
-                color: panel,
-                child: ListTile(
-                  leading: Icon(game.icon, color: cyan),
-                  title: Text(game.title),
-                  subtitle: Text('${game.points} نقطة'),
-                  trailing: FilledButton.tonal(
-                    onPressed: points >= game.points ? () => redeem(game) : null,
-                    child: const Text('استبدال'),
-                  ),
-                ),
-              )),
-          const SizedBox(height: 12),
-          const Text('سجل النقاط', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-          ...history.map((item) => ListTile(
-                dense: true,
-                leading: const Icon(Icons.history, color: cyan),
-                title: Text(item),
-              )),
-          const SizedBox(height: 10),
-          const Text(
-            'تنبيه: النقاط والاستبدال في هذا الإصدار محاكاة محلية للتجربة. التفعيل الحقيقي يتطلب حساب مستخدم وخادماً وقاعدة بيانات وربطاً ببوابة دفع ومتاجر مرخصة.',
-            style: TextStyle(color: Colors.orangeAccent, fontSize: 12),
-          ),
-        ],
-      );
-
-  Widget _profile() => ListView(
-        padding: const EdgeInsets.all(18),
-        children: [
-          const CircleAvatar(radius: 38, child: Icon(Icons.person, size: 42)),
-          const SizedBox(height: 12),
-          const Center(child: Text('حساب NOVA', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold))),
-          const SizedBox(height: 18),
-          _actionCard(icon: Icons.stars, title: 'محفظة النقاط', subtitle: '$points نقطة', button: 'عرض', onTap: () => setState(() => tab = 2)),
-          _actionCard(icon: Icons.security, title: 'الخصوصية والأمان', subtitle: 'لا توجد مدفوعات حقيقية أو بيانات بطاقة في النسخة التجريبية.', button: 'معلومات', onTap: () => _info('الخصوصية', 'لا تدخل بيانات دفع في هذا الإصدار التجريبي.')),
-          _actionCard(icon: Icons.info_outline, title: 'حول التطبيق', subtitle: 'NOVA GAMES • الإصدار التجريبي 1.0', button: 'معلومات', onTap: () => _info('NOVA GAMES', 'تطبيق ألعاب تجريبي لمنصتي Android وWindows.')),
-        ],
-      );
-
-  Widget _sectionTitle(String title, String subtitle) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
-            const SizedBox(height: 3),
-            Text(subtitle, style: const TextStyle(color: Colors.white60, fontSize: 12)),
-          ],
-        ),
-      );
-
-  Widget _actionCard({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required String button,
-    required VoidCallback onTap,
-  }) => Card(
-        color: panel,
-        margin: const EdgeInsets.only(bottom: 10),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: [
-              Icon(icon, color: cyan, size: 30),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 4),
-                    Text(subtitle, style: const TextStyle(color: Colors.white60, fontSize: 12)),
-                    const SizedBox(height: 8),
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: TextButton(onPressed: onTap, child: Text(button)),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-
-  void _info(String title, String message) {
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: Text(message),
-        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('حسناً'))],
-      ),
-    );
+  Widget _library() {
+    final list = games.where((g) {
+      final match = filter == 'الكل' || (filter == 'مجانية' && g.free) ||
+        (filter == 'PC' && g.platform.contains('PC')) ||
+        (filter == 'جوال' && g.platform.contains('Mobile')) ||
+        (filter == 'Console' && g.platform.contains('Console'));
+      return match && g.name.toLowerCase().contains(search.toLowerCase());
+    }).toList();
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      const Text('GAME LIBRARY', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
+      TextField(onChanged: (v) => setState(() => search = v),
+        decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: 'ابحث عن لعبة...', filled: true, fillColor: panel,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none))),
+      const SizedBox(height: 10),
+      Wrap(spacing: 8, children: ['الكل','مجانية','PC','جوال','Console'].map((f) =>
+        ChoiceChip(label: Text(f), selected: filter == f, onSelected: (_) => setState(() => filter = f)).toWidget()).toList()),
+      const SizedBox(height: 12),
+      Text(list.length.toString() + ' لعبة في الكتالوج الحالي', style: const TextStyle(color: Colors.white60)),
+      ...list.map(_gameTile),
+      const SizedBox(height: 8),
+      const Text('هذه مكتبة بداية وليست فهرساً شاملاً لكل الألعاب. توسيعها يحتاج تكاملات متاجر وبيانات مرخصة.', style: TextStyle(color: Colors.orangeAccent, fontSize: 12)),
+    ]);
   }
+
+  Widget _graphics() => ListView(padding: const EdgeInsets.all(16), children: [
+    const Text('GRAPHICS LAB', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
+    const SizedBox(height: 8), const Text('خيارات عرض مستهدفة حسب دعم جهازك أو مزود البث.'),
+    _setting('الدقة','1080p • 1440p • 4K'),
+    _setting('معدل الإطارات','30 • 60 • 90 • 120 FPS'),
+    _setting('أوضاع البث','جودة أعلى / توازن / استجابة أسرع'),
+    const Text('هذه تفضيلات وليست فرضاً تقنياً؛ القرار النهائي للخدمة واللعبة والشاشة والجهاز.', style: TextStyle(color: Colors.orangeAccent, fontSize: 12)),
+    const SizedBox(height: 16), const Text('PLATFORM HUBS', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+    _platform('Steam','متجر ومكتبة ألعاب الكمبيوتر','https://store.steampowered.com/'),
+    _platform('Epic Games','المتجر الرسمي','https://store.epicgames.com/'),
+    _platform('Riot Games','منصة ألعاب Riot','https://www.riotgames.com/'),
+    _platform('PlayStation','موقع PlayStation الرسمي','https://www.playstation.com/'),
+  ]);
+
+  Widget _gameTile(GameEntry g) => Card(color: panel, margin: const EdgeInsets.only(top: 9),
+    child: ListTile(leading: CircleAvatar(backgroundColor: violet.withOpacity(.2), child: const Icon(Icons.sports_esports, color: cyan)),
+      title: Text(g.name, style: const TextStyle(fontWeight: FontWeight.bold)),
+      subtitle: Text(g.genre + ' • ' + g.platform + '\n' + g.store + ' • ' + (g.free ? 'مجانية' : 'قد تتطلب شراء')),
+      isThreeLine: true, trailing: const Icon(Icons.open_in_new, color: cyan), onTap: () => openLink(g.url)));
+
+  Widget _cloudTile(String name, String desc, String url) => Card(color: panel, margin: const EdgeInsets.only(bottom: 12),
+    child: ListTile(leading: const CircleAvatar(child: Icon(Icons.cloud, color: cyan)),
+      title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
+      subtitle: Text(desc), trailing: const Icon(Icons.open_in_new, color: cyan), onTap: () => openLink(url)));
+
+  Widget _platform(String name, String desc, String url) => Card(color: panel,
+    child: ListTile(title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
+      subtitle: Text(desc), trailing: const Icon(Icons.open_in_new, color: cyan), onTap: () => openLink(url)));
+
+  Widget _service(IconData icon, String title, String desc, String action, VoidCallback onTap) => Card(color: panel,
+    child: ListTile(leading: Icon(icon, color: cyan, size: 30), title: Text(title),
+      subtitle: Text(desc), trailing: TextButton(onPressed: onTap, child: Text(action))));
+
+  Widget _setting(String title, String value) => Card(color: panel,
+    child: ListTile(leading: const Icon(Icons.display_settings, color: cyan), title: Text(title), subtitle: Text(value)));
 }
+extension ChoiceChipWidget on ChoiceChip { Widget toWidget() => this; }
