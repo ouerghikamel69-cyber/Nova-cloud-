@@ -12,9 +12,17 @@ values = {name: os.environ.get(name, "") for name in required}
 github_env = Path(os.environ.get("GITHUB_ENV", "/tmp/nova-github-env"))
 
 if not all(values.values()):
+    app = Path("android") / "app"
+    gradle = next((app / name for name in ("build.gradle.kts", "build.gradle") if (app / name).exists()), None)
+    if gradle is None:
+        raise SystemExit("Android app Gradle file not found.")
+    source = gradle.read_text(encoding="utf-8")
+    source = source.replace('            signingConfig = signingConfigs.getByName("debug")\\n', "")
+    source = source.replace("            signingConfig signingConfigs.debug\\n", "")
+    gradle.write_text(source, encoding="utf-8")
     with github_env.open("a", encoding="utf-8") as stream:
-        stream.write("NOVA_APK_SIGNING=unsigned\\n")
-    print("Release keystore secrets are not configured; APK will be marked unsigned.")
+        stream.write("NOVA_APK_SIGNING=unsigned\n")
+    print("No release keystore configured; debug signing was removed and the APK will be unsigned.")
     raise SystemExit(0)
 
 android = Path("android")
@@ -69,6 +77,6 @@ if "novaRelease" not in source or "signingConfigs" not in source:
     raise SystemExit("Release signing configuration could not be applied.")
 gradle.write_text(source, encoding="utf-8")
 with github_env.open("a", encoding="utf-8") as stream:
-    stream.write("NOVA_APK_SIGNING=signed\\n")
-    stream.write("NOVA_KEYSTORE_PATH=android/app/nova-release.keystore\\n")
+    stream.write("NOVA_APK_SIGNING=signed\n")
+    stream.write("NOVA_KEYSTORE_PATH=android/app/nova-release.keystore\n")
 print("Android release signing configured without exposing key material.")
