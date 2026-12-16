@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -15,6 +17,8 @@ class NovaControllerPanel extends StatefulWidget {
 class _NovaControllerPanelState extends State<NovaControllerPanel>
     with SingleTickerProviderStateMixin {
   static const _channel = MethodChannel('com.nova.cloud/engine');
+  bool get _isAndroid => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  bool get _isWindows => !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
   static const _storageKey = 'nova_controller_profile_v1';
   late final AnimationController _pulse = AnimationController(
     vsync: this, duration: const Duration(milliseconds: 1150),
@@ -69,6 +73,17 @@ class _NovaControllerPanelState extends State<NovaControllerPanel>
 
   Future<void> _refresh() async {
     setState(() => _loading = true);
+    if (!_isAndroid) {
+      _permissionRequired = false;
+      _bluetoothEnabled = false;
+      _paired = [];
+      _connected = [];
+      _message = _isWindows
+          ? 'Windows: اربط ذراع التحكم من Settings > Bluetooth & devices. يدعم NOVA هنا حفظ التعيين والحساسية؛ فحص الأجهزة المباشر يحتاج جسر Windows أصلياً.'
+          : 'فحص Bluetooth الأصلي متاح حالياً على Android. يمكنك استخدام إعدادات التخصيص وحفظها على هذا الجهاز.';
+      if (mounted) setState(() => _loading = false);
+      return;
+    }
     try {
       final data = await _channel.invokeMapMethod<String, dynamic>('getBluetoothControllers');
       if (!mounted) return;
@@ -89,6 +104,7 @@ class _NovaControllerPanelState extends State<NovaControllerPanel>
   }
 
   Future<void> _requestPermission() async {
+    if (!_isAndroid) return;
     try {
       final granted = await _channel.invokeMethod<bool>('requestBluetoothPermission') ?? false;
       if (!mounted) return;
@@ -100,7 +116,14 @@ class _NovaControllerPanelState extends State<NovaControllerPanel>
   }
 
   Future<void> _openSettings() async {
-    await _channel.invokeMethod<bool>('openBluetoothSettings');
+    if (_isAndroid) {
+      await _channel.invokeMethod<bool>('openBluetoothSettings');
+    } else if (_isWindows) {
+      final opened = await launchUrl(Uri.parse('ms-settings:bluetooth'), mode: LaunchMode.externalApplication);
+      if (!opened && mounted) setState(() => _message = 'افتح Windows Settings ثم Bluetooth & devices يدوياً.');
+    } else if (mounted) {
+      setState(() => _message = 'افتح إعدادات Bluetooth في نظام التشغيل لربط ذراع التحكم.');
+    }
   }
 
   KeyEventResult _handleKey(FocusNode node, KeyEvent event) {
@@ -128,7 +151,9 @@ class _NovaControllerPanelState extends State<NovaControllerPanel>
     children: [
       const Text('NOVA CONTROLLER HUB', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
       const SizedBox(height: 6),
-      const Text('اكتشاف Bluetooth وتخصيص ملف تحكم محفوظ على هذا الجهاز.'),
+      Text(_isAndroid
+          ? 'اكتشاف Bluetooth وتخصيص ملف تحكم محفوظ على هذا الجهاز.'
+          : 'إعدادات تحكم مشتركة بين Android وWindows مع حفظ محلي على الجهاز.'),
       const SizedBox(height: 16),
       AnimatedBuilder(
         animation: _pulse,
@@ -145,7 +170,7 @@ class _NovaControllerPanelState extends State<NovaControllerPanel>
               child: const Icon(Icons.gamepad_rounded, size: 54, color: _cyan)),
             const SizedBox(width: 14),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('BLUETOOTH GAMEPADS', style: TextStyle(fontWeight: FontWeight.w900, color: _cyan)),
+              const Text('NOVA GAME CONTROLLERS', style: TextStyle(fontWeight: FontWeight.w900, color: _cyan)),
               const SizedBox(height: 6), Text(_message),
             ])),
             if (_loading) const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)),
@@ -153,23 +178,28 @@ class _NovaControllerPanelState extends State<NovaControllerPanel>
         ),
       ),
       const SizedBox(height: 14),
-      if (_permissionRequired) FilledButton.icon(
+      if (_isAndroid && _permissionRequired) FilledButton.icon(
         onPressed: _loading ? null : _requestPermission,
         icon: const Icon(Icons.bluetooth), label: const Text('السماح بالوصول إلى Bluetooth')),
       OutlinedButton.icon(onPressed: _openSettings,
-        icon: const Icon(Icons.settings_bluetooth), label: const Text('فتح إعدادات Bluetooth لاقتران الذراع')),
+        icon: const Icon(Icons.settings_bluetooth), label: Text(_isWindows ? 'فتح إعدادات Bluetooth في Windows' : 'فتح إعدادات Bluetooth لاقتران الذراع')),
       OutlinedButton.icon(onPressed: _loading ? null : _refresh,
         icon: const Icon(Icons.refresh), label: const Text('تحديث الأجهزة')),
       const SizedBox(height: 18),
       _sectionTitle('أذرع التحكم المتصلة', _connected.length),
-      if (_connected.isEmpty) _empty('وصّل ذراعاً متوافقاً من إعدادات Bluetooth ليظهر هنا.')
+      if (!_isAndroid) _empty(_isWindows
+          ? 'على Windows: بعد الاقتران من إعدادات النظام، جرّب تعيين الأزرار أدناه. قائمة الأجهزة والاتصال المباشر ستضاف عند توفير جسر Windows أصلي.'
+          : 'استخدم إعدادات النظام لربط الذراع. عرض قائمة الأجهزة غير متاح على هذه المنصة حالياً.')
+      else if (_connected.isEmpty) _empty('وصّل ذراعاً متوافقاً من إعدادات Bluetooth ليظهر هنا.')
       else ..._connected.map((d) => _deviceCard(d['name']?.toString() ?? 'Game controller',
         'متصل • يتعرف عليه Android كذراع ألعاب', Icons.sports_esports, true)),
-      const SizedBox(height: 16),
-      _sectionTitle('أجهزة Bluetooth المقترنة', _paired.length),
-      if (_paired.isEmpty) _empty('لا توجد أجهزة مقترنة ظاهرة.')
-      else ..._paired.map((d) => _deviceCard(d['name']?.toString() ?? 'Bluetooth device',
-        'مقترن بالجهاز • ليس بالضرورة ذراع ألعاب', Icons.bluetooth, false)),
+      if (_isAndroid) ...[
+        const SizedBox(height: 16),
+        _sectionTitle('أجهزة Bluetooth المقترنة', _paired.length),
+        if (_paired.isEmpty) _empty('لا توجد أجهزة مقترنة ظاهرة.')
+        else ..._paired.map((d) => _deviceCard(d['name']?.toString() ?? 'Bluetooth device',
+          'مقترن بالجهاز • ليس بالضرورة ذراع ألعاب', Icons.bluetooth, false)),
+      ],
       const SizedBox(height: 20),
       const Text('تخصيص الذراع', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
       const SizedBox(height: 4),
