@@ -11,6 +11,7 @@ const SERVICE = "NOVA CLOUD";
 const STEAM_ENDPOINT = "https://steamcommunity.com/openid/login";
 const STATE_TTL_MS = 10 * 60 * 1000;
 const sessions = new Map();
+const waiting = [];
 
 if (!process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
   console.warn("FIREBASE_SERVICE_ACCOUNT_JSON is missing; authenticated API routes will return 503.");
@@ -96,7 +97,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "GET" && url.pathname === "/api/v1/config") {
       return send(res, 200, { service: SERVICE, region: process.env.NOVA_REGION || "global",
         sessionTimeLimit: null, maxResolution: "1920x1080", maxFps: 45,
-        catalogMode: "limited-exclusive", streamingReady: false });
+        catalogMode: "limited-exclusive", status: "prototype", streamingReady: false });
     }
     if (req.method === "GET" && url.pathname === "/api/v1/catalog") {
       return send(res, 200, { mode: "limited-exclusive", games: [],
@@ -107,17 +108,22 @@ const server = http.createServer(async (req, res) => {
       if (typeof body.gameId !== "string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(body.gameId)) {
         return send(res, 400, { error: "A valid gameId is required." });
       }
-      return send(res, 503, { error: "Cloud sessions are not available: no GPU worker is attached." });
+      const id = randomUUID();
+      const entry = { id, gameId: body.gameId, createdAt: new Date().toISOString(), state: "waiting" };
+      waiting.push(entry);
+      return send(res, 202, { ...entry, position: waiting.length, message: "Queue prototype only; no GPU host is attached." });
     }
     if (req.method === "GET" && url.pathname.startsWith("/api/v1/queue/")) {
-      return send(res, 404, { error: "Queue entry not found." });
+      const id = url.pathname.split("/").pop();
+      const entry = waiting.find(item => item.id === id);
+      return entry ? send(res, 200, entry) : send(res, 404, { error: "Queue entry not found." });
     }
     if (req.method === "GET" && url.pathname === "/api/v1/admin/overview") {
       const token = process.env.NOVA_ADMIN_TOKEN;
       if (!token || req.headers.authorization !== `Bearer ${token}`) {
         return send(res, 401, { error: "Unauthorized" });
       }
-      return send(res, 200, { waiting: 0, activeSessions: sessions.size, gpuWorkers: 0, streamingReady: false });
+      return send(res, 200, { waiting: waiting.length, activeSessions: sessions.size, gpuWorkers: 0, streamingReady: false });
     }
     if (req.method === "POST" && url.pathname === "/api/v1/auth/steam/start") {
       const user = await requireNovaUser(req);
