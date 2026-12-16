@@ -32,3 +32,16 @@ Official storefronts open in the device's default browser so the same navigation
 - Android, Windows, web, Linux, macOS and iOS build jobs are defined in `.github/workflows/build-release.yml`.
 - Account Hub currently opens official Steam, Epic and PlayStation sign-in pages; it does not yet perform OAuth linking or import libraries.
 - The cloud API remains a control-plane prototype. It does not provide GPU game streaming or a live game catalog.
+
+
+## Firebase account setup
+The Android app initializes Firebase using the registered `com.nova.cloud` app. NOVA email/password authentication and a per-user Firestore profile are implemented in the client.
+
+Before sign-in can work in production, in Firebase Console for project `nova-super-app-39f7f`:
+1. Enable **Authentication → Sign-in method → Email/Password**.
+2. Create/enable the **Cloud Firestore** database.
+3. Deploy the repository rules with `firebase deploy --only firestore:rules --project nova-super-app-39f7f` from a trusted Firebase CLI session.
+
+The Firestore rules restrict each profile to its authenticated owner. Do not make the database public. The same Firebase project can provide shared NOVA identities, but NOVA APP must also initialize this project and use the same Auth tenant/profile schema. Windows and web need their own registered Firebase app configuration before Firebase sign-in is enabled there.
+
+Steam, Epic and PlayStation buttons currently open official pages only; no OAuth account linking is claimed. Cloud game streaming is still a prototype and needs licensed game rights, GPU hosts, a session orchestrator and low-latency media transport.
