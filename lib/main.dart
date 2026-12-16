@@ -51,6 +51,8 @@ class _NovaHomeState extends State<NovaHome> {
   int tab = 0;
   String filter = 'الكل', search = '';
   String qualityProfile = 'الخدمة المجانية';
+  double renderScale = 1.0, motionBlur = 0, shadowQuality = 2, textureQuality = 2, rayTracing = 0, fpsTarget = 45;
+  bool autoResolution = true, reflections = true, antiAliasing = true, framePacing = true;
   Future<void> openLink(String url) async {
     final ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
     if (!ok && mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر فتح الرابط.')));
@@ -137,29 +139,46 @@ class _NovaHomeState extends State<NovaHome> {
   Widget _booster() => ListView(padding: const EdgeInsets.all(16), children: [
     const Text('NOVA GAME BOOSTER', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
     const SizedBox(height: 8),
-    const Text('اختر ملف الجودة المستهدف. سيحاول NOVA ضبط الإعدادات المتاحة، لكن الأداء الفعلي يعتمد على المعالج والرسوميات واللعبة والتعريفات.'),
+    const Text('اختر ملفاً ثم عدّل المؤثرات. هذه الإعدادات حالياً تحفظ اختيارك داخل واجهة NOVA فقط؛ تطبيقها تلقائياً داخل الألعاب يحتاج محرك تشغيل وتكاملاً خاصاً بكل نظام ولعبة.'),
     const SizedBox(height: 14),
     Wrap(spacing: 8, runSpacing: 8, children: [
-      ChoiceChip(label: const Text('مجاني • 1080p / 45 FPS'), selected: qualityProfile == 'الخدمة المجانية', onSelected: (_) => setState(() => qualityProfile = 'الخدمة المجانية')),
-      ChoiceChip(label: const Text('جهاز متوسط • 4K / 60 FPS'), selected: qualityProfile == 'جهاز متوسط', onSelected: (_) => setState(() => qualityProfile = 'جهاز متوسط')),
-      ChoiceChip(label: const Text('جهاز ضعيف • 2K / 30 FPS'), selected: qualityProfile == 'جهاز ضعيف', onSelected: (_) => setState(() => qualityProfile = 'جهاز ضعيف')),
+      ChoiceChip(label: const Text('مجاني • 1080p / 45 FPS'), selected: qualityProfile == 'الخدمة المجانية', onSelected: (_) => setState(() { qualityProfile = 'الخدمة المجانية'; renderScale = 1; fpsTarget = 45; motionBlur = 0; rayTracing = 0; shadowQuality = 1; })),
+      ChoiceChip(label: const Text('متوسط • 4K / 60 FPS'), selected: qualityProfile == 'جهاز متوسط', onSelected: (_) => setState(() { qualityProfile = 'جهاز متوسط'; renderScale = 1; fpsTarget = 60; motionBlur = 0; rayTracing = 1; shadowQuality = 2; })),
+      ChoiceChip(label: const Text('ضعيف • أولوية السلاسة'), selected: qualityProfile == 'جهاز ضعيف', onSelected: (_) => setState(() { qualityProfile = 'جهاز ضعيف'; renderScale = .65; fpsTarget = 60; motionBlur = 0; rayTracing = 0; shadowQuality = 0; reflections = false; })),
     ]),
     const SizedBox(height: 12),
     Card(color: panel, child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('ملف الجودة المختار', style: TextStyle(color: cyan, fontWeight: FontWeight.bold)),
+      const Text('ملف الجودة النشط', style: TextStyle(color: cyan, fontWeight: FontWeight.bold)),
       const SizedBox(height: 6),
       Text(qualityProfile, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-      Text(qualityProfile == 'الخدمة المجانية' ? 'الهدف: 1920×1080 حتى 45 FPS' : qualityProfile == 'جهاز متوسط' ? 'الهدف: 3840×2160 حتى 60 FPS' : 'الهدف: 2560×1440 حتى 30 FPS'),
+      Text(qualityProfile == 'الخدمة المجانية' ? 'هدف العرض: 1920×1080 • حتى 45 FPS' : qualityProfile == 'جهاز متوسط' ? 'هدف العرض: 3840×2160 • حتى 60 FPS' : 'تلقائي • أولوية ثبات الإطارات وتقليل التقطيع'),
     ]))),
-    const SizedBox(height: 10),
-    _setting('التوافق','ملفات تشغيل مختلفة حسب اللعبة ونظام Android أو Windows'),
-    _setting('الدقة الذكية','رفع دقة الصورة عند دعم اللعبة والجهاز؛ الدقة المعروضة ليست دائماً دقة التصيير الداخلية'),
-    _setting('السلاسة','تحديد الإطارات أو تركها مفتوحة عندما تسمح اللعبة والجهاز'),
-    _setting('إعدادات الرسوم','ظلال وإضاءة وخامات ومؤثرات قابلة للضبط لكل لعبة'),
-    _setting('الاستقرار','مراقبة الحرارة والذاكرة وتخفيف الإعدادات عند الحاجة'),
-    const SizedBox(height: 10),
-    const Text('مهم: لا توجد تقنية تضمن FPS لا نهائياً أو تمنع كل هبوط للإطارات على جميع الأجهزة. هذه ملفات جودة مستهدفة؛ وبعض ألعاب PC قد لا تعمل على Android بسبب التوافق أو أنظمة الحماية ومكافحة الغش.', style: TextStyle(color: Colors.orangeAccent, fontSize: 12)),
+    const SizedBox(height: 14),
+    const Text('إعدادات التصيير', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+    SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('الدقة الذكية'), subtitle: const Text('تغيير دقة التصيير عند الحاجة للحفاظ على السلاسة'), value: autoResolution, onChanged: (v) => setState(() => autoResolution = v)),
+    _sliderSetting('مقياس دقة التصيير', renderScale, .5, 1, (v) => setState(() => renderScale = v), '${(renderScale * 100).round()}%'),
+    _sliderSetting('هدف الإطارات', fpsTarget, 30, 120, (v) => setState(() => fpsTarget = v), '${fpsTarget.round()} FPS'),
+    SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('تثبيت توقيت الإطارات'), subtitle: const Text('يساعد على انتظام عرض الإطارات إذا دعمته اللعبة'), value: framePacing, onChanged: (v) => setState(() => framePacing = v)),
+    const Divider(),
+    const Text('المؤثرات البصرية', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+    _sliderSetting('ضبابية الحركة', motionBlur, 0, 3, (v) => setState(() => motionBlur = v), ['إيقاف','خفيف','متوسط','عالٍ'][motionBlur.round()]),
+    _sliderSetting('جودة الظلال', shadowQuality, 0, 3, (v) => setState(() => shadowQuality = v), ['إيقاف','منخفض','متوسط','عالٍ'][shadowQuality.round()]),
+    _sliderSetting('جودة الخامات', textureQuality, 0, 3, (v) => setState(() => textureQuality = v), ['منخفضة','متوسطة','عالية','فائقة'][textureQuality.round()]),
+    _sliderSetting('تتبع الأشعة', rayTracing, 0, 2, (v) => setState(() => rayTracing = v), ['إيقاف','متوسط','عالٍ'][rayTracing.round()]),
+    SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('الانعكاسات'), value: reflections, onChanged: (v) => setState(() => reflections = v)),
+    SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('تنعيم الحواف'), value: antiAliasing, onChanged: (v) => setState(() => antiAliasing = v)),
+    Card(color: panel, child: const Padding(padding: EdgeInsets.all(14), child: Text('وضع الجهاز الضعيف يعطي الأولوية لتوقيت الإطارات ويقترح خفض المؤثرات الثقيلة. لا يمكن ضمان عدم هبوط الإطارات؛ كما أن 4K وتتبع الأشعة يعتمدان على دعم GPU واللعبة. رفع الدقة لا يعوّض قدرة المعالج الرسومي.', style: TextStyle(color: Colors.orangeAccent, fontSize: 12)))),
+    const SizedBox(height: 8),
+    const Text('الجلسات: لا يضع NOVA حداً زمنياً أو عدداً أقصى للجلسات في تصميمه. قد تظل هناك حدود من اللعبة أو المتجر أو نظام التشغيل أو الإنترنت.', style: TextStyle(color: Colors.white70, fontSize: 12)),
   ]);
+
+  Widget _sliderSetting(String title, double value, double min, double max, ValueChanged<double> onChanged, String trailing) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 7),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [Expanded(child: Text(title)), Text(trailing, style: const TextStyle(color: cyan, fontWeight: FontWeight.bold))]),
+      Slider(value: value.clamp(min, max), min: min, max: max, divisions: ((max - min) * 2).round(), onChanged: onChanged),
+    ]),
+  );
 
   Widget _gameTile(GameEntry g) => Card(color: panel, margin: const EdgeInsets.only(top: 9),
     child: ListTile(leading: CircleAvatar(backgroundColor: violet.withOpacity(.2), child: const Icon(Icons.sports_esports, color: cyan)),
