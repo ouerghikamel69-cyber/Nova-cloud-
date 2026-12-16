@@ -44,6 +44,9 @@ jobs:
           NOVA_KEY_ALIAS: ${{ secrets.NOVA_ANDROID_KEY_ALIAS }}
           NOVA_KEY_PASSWORD: ${{ secrets.NOVA_ANDROID_KEY_PASSWORD }}
         run: flutter build apk --release
+      - name: Verify signed APK
+        if: env.NOVA_APK_SIGNING == 'signed'
+        run: apksigner verify --verbose build/app/outputs/flutter-apk/app-release.apk
       - uses: actions/upload-artifact@v4
         with:
           name: nova-cloud-android-${{ env.NOVA_APK_SIGNING }}-apk
