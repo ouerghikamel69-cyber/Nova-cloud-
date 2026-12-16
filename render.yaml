@@ -11,3 +11,9 @@ services:
         value: global
       - key: NOVA_ADMIN_TOKEN
         generateValue: true
+      - key: FIREBASE_SERVICE_ACCOUNT_JSON
+        sync: false
+      - key: NOVA_PUBLIC_URL
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
