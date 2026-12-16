@@ -220,7 +220,7 @@ class _NovaHomeState extends State<NovaHome> {
       FilledButton.icon(onPressed: _applyNativeEngine, icon: const Icon(Icons.tune), label: const Text('فحص الجهاز وتطبيق إعداد NOVA')),
     ]))),
     const SizedBox(height: 8),
-    const Text('المحرك الحالي يقرأ قدرات الجهاز ويضبط نافذة NOVA وتفضيل وضع العرض فقط. تغيير الظلال أو تتبع الأشعة داخل لعبة خارجية يحتاج تكاملاً مع محرك اللعبة أو طبقة توافق فعلية؛ لا يمكن فرضه على أي لعبة من تطبيق عادي.', style: TextStyle(color: Colors.orangeAccent, fontSize: 12)),
+    const Text('NOVA SMART ENGINE يقرأ حالة الحرارة التي يوفّرها Android. عند الحالة المتوسطة أو الأعلى، يمنع المحرك اختيار أعلى تردد شاشة تلقائياً لتقليل الحمل. هذه حماية استرشادية وليست تبريداً فعلياً أو ضماناً لحرارة ثابتة. تعديل الرسوم داخل لعبة خارجية يحتاج تكاملاً خاصاً.', style: TextStyle(color: Colors.orangeAccent, fontSize: 12)),
     const SizedBox(height: 8),
     const Text('الجلسات: لا يضع NOVA حداً زمنياً أو عدداً أقصى للجلسات في تصميمه. قد تظل هناك حدود من اللعبة أو المتجر أو نظام التشغيل أو الإنترنت.', style: TextStyle(color: Colors.white70, fontSize: 12)),
   ]);
@@ -232,7 +232,9 @@ class _NovaHomeState extends State<NovaHome> {
       final applied = await NovaEngine.applyAppProfile(profile: qualityProfile, keepScreenOn: keepScreenOn, preferHighRefreshRate: preferHighRefreshRate);
       final rates = (info['refreshRates'] as List?)?.join(', ') ?? 'غير متاح';
       setState(() {
-        deviceSummary = info['supported'] == true ? '${info['manufacturer']} ${info['model']} • Android ${info['androidVersion']} • RAM ${(info['ramGb'] as num? ?? 0).toStringAsFixed(1)} GB • ترددات الشاشة: $rates Hz' : (info['message']?.toString() ?? 'معلومات الجهاز غير متاحة');
+        final thermal = (info['thermalStatus'] as num?)?.toInt() ?? -1;
+        final thermalLabel = thermal < 0 ? 'حالة الحرارة غير متاحة' : thermal == 0 ? 'طبيعية' : thermal == 1 ? 'خفيفة' : thermal == 2 ? 'متوسطة' : thermal == 3 ? 'مرتفعة' : thermal == 4 ? 'حرجة' : thermal == 5 ? 'طارئة' : 'إيقاف حراري';
+        deviceSummary = info['supported'] == true ? '${info['manufacturer']} ${info['model']} • Android ${info['androidVersion']} • RAM ${(info['ramGb'] as num? ?? 0).toStringAsFixed(1)} GB • ترددات الشاشة: $rates Hz • الحرارة: $thermalLabel' : (info['message']?.toString() ?? 'معلومات الجهاز غير متاحة');
         engineStatus = applied['applied'] == true ? 'تم تطبيق إعدادات نافذة NOVA. هذا ليس تعديلاً مباشراً لمحرك اللعبة.' : (applied['message']?.toString() ?? 'تعذر تطبيق الإعدادات');
       });
     } catch (e) { setState(() { engineStatus = 'تعذر تشغيل جسر المحرك: $e'; }); }
