@@ -59,3 +59,9 @@ Steam, Epic and PlayStation buttons currently open official pages only; no OAuth
 - The Controller Hub avoids calling the Android-only method channel on Windows. It can open Windows Bluetooth settings and keeps mapping/sensitivity/dead-zone preferences locally. Direct Windows controller enumeration and a native input bridge are not implemented yet; key capture depends on events exposed by Windows/Flutter.
 - Windows Firebase Authentication remains disabled until a Windows app is registered in Firebase project `nova-super-app-39f7f` and its generated Windows options are added. Android Firebase options must not be reused as Windows app credentials.
 - Android-only device inspection, thermal readings, display-mode selection, and Android package launching are not applied to Windows. Windows games continue through their official PC launchers/store pages.
+
+
+## Unified gaming platform integrations
+- The Account Hub lists official entry points for Steam, Epic, PlayStation Network, Xbox, EA app, Ubisoft Connect, Battle.net, Riot Games, and Google Play.
+- These are currently official-site links, not verified account connections or imported libraries. The UI explicitly keeps them in a pending state.
+- The secure backend/OAuth design, provider restrictions, and release gates are documented in `docs/platform-integrations.md`.
