@@ -242,6 +242,7 @@ class _NovaHomeState extends State<NovaHome> {
     Padding(padding: const EdgeInsets.all(12), child: Wrap(spacing: 8, children: [
       ChoiceChip(label: const Text('Steam'), selected: storeUrl.contains('steampowered'), onSelected: (_) => setState(() => storeUrl = 'https://store.steampowered.com/')),
       ChoiceChip(label: const Text('Epic Games'), selected: storeUrl.contains('epicgames'), onSelected: (_) => setState(() => storeUrl = 'https://store.epicgames.com/')),
+      ChoiceChip(label: const Text('PlayStation'), selected: storeUrl.contains('playstation.com'), onSelected: (_) => setState(() => storeUrl = 'https://store.playstation.com/')),
     ])),
     Expanded(child: StoreWebView(key: ValueKey(storeUrl), url: storeUrl)),
   ]);
