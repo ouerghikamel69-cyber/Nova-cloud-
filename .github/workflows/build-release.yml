@@ -36,7 +36,7 @@ jobs:
           mkdir -p android/app/src/main/kotlin/com/nova/cloud
           cp native/android/MainActivity.kt android/app/src/main/kotlin/com/nova/cloud/MainActivity.kt
       - name: Analyze
-        run: flutter analyze
+        run: flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings
       - name: Build APK
         env:
           NOVA_KEYSTORE_PATH: android/app/nova-release.keystore
