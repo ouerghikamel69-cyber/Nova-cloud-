@@ -1,4 +1,4 @@
-package com.nova.games
+package com.nova.cloud
 
 import android.app.ActivityManager
 import android.content.Context
@@ -20,12 +20,12 @@ import io.flutter.plugin.platform.PlatformView
 import io.flutter.plugin.platform.PlatformViewFactory
 
 class MainActivity : FlutterActivity() {
-    private val channelName = "com.nova.games/engine"
+    private val channelName = "com.nova.cloud/engine"
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         flutterEngine.platformViewsController.registry.registerViewFactory(
-            "com.nova.games/store-webview",
+            "com.nova.cloud/store-webview",
             StoreWebViewFactory()
         )
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
