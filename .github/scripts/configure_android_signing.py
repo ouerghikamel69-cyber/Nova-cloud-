@@ -17,8 +17,14 @@ if not all(values.values()):
     if gradle is None:
         raise SystemExit("Android app Gradle file not found.")
     source = gradle.read_text(encoding="utf-8")
-    source = source.replace('            signingConfig = signingConfigs.getByName("debug")\\n', "")
-    source = source.replace("            signingConfig signingConfigs.debug\\n", "")
+    source = "\n".join(
+        line for line in source.splitlines()
+        if line.strip() not in {
+            'signingConfig = signingConfigs.getByName("debug")',
+            "signingConfig signingConfigs.debug",
+            "signingConfig = signingConfigs.debug",
+        }
+    ) + "\n"
     gradle.write_text(source, encoding="utf-8")
     with github_env.open("a", encoding="utf-8") as stream:
         stream.write("NOVA_APK_SIGNING=unsigned\n")
