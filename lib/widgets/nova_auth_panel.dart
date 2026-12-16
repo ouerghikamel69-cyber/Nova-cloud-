@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'nova_steam_link_panel.dart';
 
 import '../firebase_bootstrap.dart';
 
@@ -242,10 +243,10 @@ class _NovaAuthPanelState extends State<NovaAuthPanel> {
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('مكتبات الألعاب المرتبطة', style: TextStyle(color: _cyan, fontWeight: FontWeight.bold, fontSize: 17)),
       const SizedBox(height: 6),
-      const Text('الهدف هو جمع مكتباتك تحت حساب NOVA واحد. هذه المرحلة تفتح المواقع الرسمية فقط؛ لن تظهر أي منصة كمربوطة قبل إكمال التفويض الآمن والتحقق منه على الخادم.',
+      const Text('الهدف هو جمع مكتباتك تحت حساب NOVA واحد. ربط Steam يستخدم OpenID مع تحقق على خادم NOVA. بقية المنصات تبقى روابط رسمية حتى تتوفر موافقات وواجهات التفويض الخاصة بها.',
         style: TextStyle(color: Colors.white60, fontSize: 12)),
       const SizedBox(height: 10),
-      _platformLink('Steam', Icons.sports_esports, 'https://steamcommunity.com/login/home/'),
+      const NovaSteamLinkPanel(),
       _platformLink('Epic Games', Icons.videogame_asset, 'https://www.epicgames.com/id/login'),
       _platformLink('PlayStation Network', Icons.gamepad, 'https://www.playstation.com/en-us/playstation-network/'),
       _platformLink('Xbox', Icons.sports_esports, 'https://www.xbox.com/'),
@@ -255,7 +256,7 @@ class _NovaAuthPanelState extends State<NovaAuthPanel> {
       _platformLink('Riot Games', Icons.sports_esports, 'https://account.riotgames.com/'),
       _platformLink('Google Play', Icons.android, 'https://play.google.com/store/games'),
       const Divider(height: 24),
-      const Text('حالة التكامل: غير مفعّل بعد. ربط المكتبات الحقيقي يحتاج OAuth أو واجهات رسمية وخادماً وسيطاً لحماية رموز الوصول. لا تدخل كلمة مرور أي منصة داخل NOVA.',
+      const Text('لا تدخل كلمة مرور أي منصة داخل NOVA. ربط الهوية لا يعني تلقائياً توفر واجهة لاستيراد مكتبة الألعاب أو تشغيل الألعاب المدفوعة.',
         style: TextStyle(color: Colors.orangeAccent, fontSize: 12)),
     ]),
   ));
