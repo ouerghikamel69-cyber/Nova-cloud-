@@ -65,3 +65,11 @@ Steam, Epic and PlayStation buttons currently open official pages only; no OAuth
 - The Account Hub lists official entry points for Steam, Epic, PlayStation Network, Xbox, EA app, Ubisoft Connect, Battle.net, Riot Games, and Google Play.
 - These are currently official-site links, not verified account connections or imported libraries. The UI explicitly keeps them in a pending state.
 - The secure backend/OAuth design, provider restrictions, and release gates are documented in `docs/platform-integrations.md`.
+
+
+## Release signing and Windows installer
+- Android CI creates a release APK. Without signing secrets it is explicitly labeled unsigned and is for testing only.
+- To publish a signed Android APK, add these GitHub Actions repository secrets: `NOVA_ANDROID_KEYSTORE_BASE64`, `NOVA_ANDROID_KEYSTORE_PASSWORD`, `NOVA_ANDROID_KEY_ALIAS`, and `NOVA_ANDROID_KEY_PASSWORD`. Keep the keystore and passwords private; never commit them.
+- Windows CI packages the full Flutter runtime as a portable ZIP and creates a Windows installer named `NOVA-CLOUD-GAMING-Setup.exe`. The installer is not Authenticode-signed unless a trusted code-signing certificate is separately configured.
+- Firestore profile reads and writes require a verified Firebase email. Deploy updated rules to the Firebase project before relying on this enforcement.
+- The current Firebase client registration is Android-only. Windows Firebase sign-in remains disabled until the Windows app is registered and its generated options are configured.
