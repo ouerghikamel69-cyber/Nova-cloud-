@@ -52,3 +52,10 @@ Steam, Epic and PlayStation buttons currently open official pages only; no OAuth
 - Controller mapping labels, stick sensitivity, dead zone, and axis inversion can be configured and stored locally on the device. These are NOVA-side preferences; they are not injected into third-party games until a compatible game/stream input runtime consumes them.
 - The library includes Play actions. On Android, supported catalog entries attempt to launch their installed official app package; if it is not installed or is unavailable, NOVA opens the official publisher/store page. PC and console entries open their official platform pages.
 - This build does not yet include cloud game streaming. Real remote play requires GPU hosts, a licensed game/session service, and a low-latency video/audio/input transport. A Play button is not evidence of a cloud session.
+
+
+## Windows desktop parity
+- The shared Flutter screens, game catalog, store links, account UI, and locally saved NOVA controller preferences are included in the Windows build.
+- The Controller Hub avoids calling the Android-only method channel on Windows. It can open Windows Bluetooth settings and keeps mapping/sensitivity/dead-zone preferences locally. Direct Windows controller enumeration and a native input bridge are not implemented yet; key capture depends on events exposed by Windows/Flutter.
+- Windows Firebase Authentication remains disabled until a Windows app is registered in Firebase project `nova-super-app-39f7f` and its generated Windows options are added. Android Firebase options must not be reused as Windows app credentials.
+- Android-only device inspection, thermal readings, display-mode selection, and Android package launching are not applied to Windows. Windows games continue through their official PC launchers/store pages.
