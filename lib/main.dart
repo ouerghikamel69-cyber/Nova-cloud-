@@ -27,7 +27,8 @@ class NovaGamesApp extends StatelessWidget {
 class GameEntry {
   final String name, genre, platform, store, url;
   final bool free;
-  const GameEntry(this.name,this.genre,this.platform,this.store,this.url,{this.free=false});
+  final String? packageName;
+  const GameEntry(this.name,this.genre,this.platform,this.store,this.url,{this.free=false,this.packageName});
 }
 const games = <GameEntry>[
   GameEntry('Counter-Strike 2','FPS تنافسي','PC','Steam','https://store.steampowered.com/app/730/CounterStrike_2/',free:true),
@@ -55,33 +56,33 @@ const games = <GameEntry>[
   GameEntry('Red Dead Redemption 2','عالم مفتوح','PC / Console','Steam','https://store.steampowered.com/app/1174180/Red_Dead_Redemption_2/'),
   GameEntry('Red Dead Redemption','أكشن ومغامرة','PC / Console','Steam','https://store.steampowered.com/app/2668510/Red_Dead_Redemption/'),
 
-  GameEntry('PUBG Mobile','Battle Royale','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.tencent.ig',free:true),
-  GameEntry('Call of Duty: Mobile','FPS / Battle Royale','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.activision.callofduty.shooter',free:true),
-  GameEntry('Garena Free Fire','Battle Royale','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.dts.freefireth',free:true),
-  GameEntry('Free Fire MAX','Battle Royale','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.dts.freefiremax',free:true),
-  GameEntry('Mobile Legends: Bang Bang','MOBA','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.mobile.legends',free:true),
-  GameEntry('Honor of Kings','MOBA','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.levelinfinite.sgameGlobal',free:true),
-  GameEntry('League of Legends: Wild Rift','MOBA','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.riotgames.league.wildrift',free:true),
-  GameEntry('Brawl Stars','Action','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.supercell.brawlstars',free:true),
-  GameEntry('Clash of Clans','Strategy','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.supercell.clashofclans',free:true),
-  GameEntry('Clash Royale','Strategy','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.supercell.clashroyale',free:true),
+  GameEntry('PUBG Mobile','Battle Royale','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.tencent.ig',free:true,packageName: 'com.tencent.ig'),
+  GameEntry('Call of Duty: Mobile','FPS / Battle Royale','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.activision.callofduty.shooter',free:true,packageName: 'com.activision.callofduty.shooter'),
+  GameEntry('Garena Free Fire','Battle Royale','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.dts.freefireth',free:true,packageName: 'com.dts.freefireth'),
+  GameEntry('Free Fire MAX','Battle Royale','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.dts.freefiremax',free:true,packageName: 'com.dts.freefiremax'),
+  GameEntry('Mobile Legends: Bang Bang','MOBA','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.mobile.legends',free:true,packageName: 'com.mobile.legends'),
+  GameEntry('Honor of Kings','MOBA','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.levelinfinite.sgameGlobal',free:true,packageName: 'com.levelinfinite.sgameGlobal'),
+  GameEntry('League of Legends: Wild Rift','MOBA','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.riotgames.league.wildrift',free:true,packageName: 'com.riotgames.league.wildrift'),
+  GameEntry('Brawl Stars','Action','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.supercell.brawlstars',free:true,packageName: 'com.supercell.brawlstars'),
+  GameEntry('Clash of Clans','Strategy','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.supercell.clashofclans',free:true,packageName: 'com.supercell.clashofclans'),
+  GameEntry('Clash Royale','Strategy','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.supercell.clashroyale',free:true,packageName: 'com.supercell.clashroyale'),
   GameEntry('Genshin Impact','Open World RPG','Mobile / PC','HoYoverse','https://genshin.hoyoverse.com/',free:true),
   GameEntry('Honkai: Star Rail','RPG','Mobile / PC','HoYoverse','https://hsr.hoyoverse.com/',free:true),
   GameEntry('Wuthering Waves','Open World RPG','Mobile / PC','Kuro Games','https://wutheringwaves.kurogames.com/',free:true),
   GameEntry('Zenless Zone Zero','Action RPG','Mobile / PC','HoYoverse','https://zenless.hoyoverse.com/',free:true),
-  GameEntry('Roblox Mobile','منصة ألعاب','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.roblox.client',free:true),
+  GameEntry('Roblox Mobile','منصة ألعاب','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.roblox.client',free:true,packageName: 'com.roblox.client'),
   GameEntry('Minecraft','Sandbox','PC / Console / Mobile','Minecraft','https://www.minecraft.net/'),
-  GameEntry('EA SPORTS FC Mobile','Football','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.ea.gp.fifamobile',free:true),
+  GameEntry('EA SPORTS FC Mobile','Football','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.ea.gp.fifamobile',free:true,packageName: 'com.ea.gp.fifamobile'),
   GameEntry('eFootball','Football','Mobile / PC / Console','Konami','https://www.konami.com/efootball/',free:true),
-  GameEntry('Asphalt Legends','Racing','Mobile / PC / Console','Google Play','https://play.google.com/store/apps/details?id=com.gameloft.android.ANMP.GloftA9HM',free:true),
-  GameEntry('Real Racing 3','Racing','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.ea.games.r3_row',free:true),
+  GameEntry('Asphalt Legends','Racing','Mobile / PC / Console','Google Play','https://play.google.com/store/apps/details?id=com.gameloft.android.ANMP.GloftA9HM',free:true,packageName: 'com.gameloft.android.ANMP.GloftA9HM'),
+  GameEntry('Real Racing 3','Racing','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.ea.games.r3_row',free:true,packageName: 'com.ea.games.r3_row'),
   GameEntry('Rocket League Sideswipe','Sports Racing','Mobile','Epic Games','https://sideswipe.rocketleague.com/',free:true),
-  GameEntry('Subway Surfers','Endless Runner','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.kiloo.subwaysurf',free:true),
+  GameEntry('Subway Surfers','Endless Runner','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.kiloo.subwaysurf',free:true,packageName: 'com.kiloo.subwaysurf'),
   GameEntry('Among Us','Social Deduction','Mobile / PC','Google Play','https://play.google.com/store/apps/details?id=com.innersloth.spacemafia'),
-  GameEntry('Candy Crush Saga','Puzzle','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.king.candycrushsaga',free:true),
-  GameEntry('Stumble Guys','Party','Mobile / PC','Google Play','https://play.google.com/store/apps/details?id=com.kitkagames.fallbuddies',free:true),
-  GameEntry('Pokémon GO','AR Adventure','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.nianticlabs.pokemongo',free:true),
-  GameEntry('Asphalt 8','Racing','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.gameloft.android.ANMP.GloftA8HM',free:true),
+  GameEntry('Candy Crush Saga','Puzzle','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.king.candycrushsaga',free:true,packageName: 'com.king.candycrushsaga'),
+  GameEntry('Stumble Guys','Party','Mobile / PC','Google Play','https://play.google.com/store/apps/details?id=com.kitkagames.fallbuddies',free:true,packageName: 'com.kitkagames.fallbuddies'),
+  GameEntry('Pokémon GO','AR Adventure','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.nianticlabs.pokemongo',free:true,packageName: 'com.nianticlabs.pokemongo'),
+  GameEntry('Asphalt 8','Racing','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.gameloft.android.ANMP.GloftA8HM',free:true,packageName: 'com.gameloft.android.ANMP.GloftA8HM'),
   GameEntry('Call of Duty: Warzone Mobile','Battle Royale','Mobile','Activision','https://www.callofduty.com/warzonemobile'),
 ];
 
@@ -280,11 +281,30 @@ class _NovaHomeState extends State<NovaHome> {
     ]),
   );
 
+  Future<void> _playGame(GameEntry game) async {
+    if (game.packageName != null) {
+      final launched = await NovaEngine.launchOfficialApp(game.packageName!);
+      if (launched) return;
+    }
+    await openLink(game.url);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(game.packageName == null
+          ? 'تم فتح المصدر الرسمي. تشغيل هذه النسخة يحتاج المنصة أو خادم بث متوافق.'
+          : 'لم يتم العثور على اللعبة المثبتة؛ فُتحت صفحة المصدر الرسمي.'),
+      ));
+    }
+  }
+
   Widget _gameTile(GameEntry g) => Card(color: panel, margin: const EdgeInsets.only(top: 9),
-    child: ListTile(leading: CircleAvatar(backgroundColor: violet.withOpacity(.2), child: const Icon(Icons.sports_esports, color: cyan)),
+    child: ListTile(
+      leading: CircleAvatar(backgroundColor: violet.withOpacity(.2), child: const Icon(Icons.sports_esports, color: cyan)),
       title: Text(g.name, style: const TextStyle(fontWeight: FontWeight.bold)),
       subtitle: Text(g.genre + ' • ' + g.platform + '\n' + g.store + ' • ' + (g.free ? 'مجانية' : 'قد تتطلب شراء')),
-      isThreeLine: true, trailing: const Icon(Icons.open_in_new, color: cyan), onTap: () => openLink(g.url)));
+      isThreeLine: true,
+      trailing: FilledButton.tonalIcon(onPressed: () => _playGame(g),
+        icon: const Icon(Icons.play_arrow_rounded), label: const Text('Play')),
+      onTap: () => openLink(g.url)));
 
   Widget _cloudTile(String name, String desc, String url) => Card(color: panel, margin: const EdgeInsets.only(bottom: 12),
     child: ListTile(leading: const CircleAvatar(child: Icon(Icons.cloud, color: cyan)),
