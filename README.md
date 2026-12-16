@@ -87,3 +87,11 @@ NOVA includes a security baseline for server-verified account linking, Firebase 
 - Build clients with `--dart-define=NOVA_API_BASE_URL=https://YOUR-API-HOST`.
 - The Render blueprint uses a Starter service; review billing and approve deployment before creating a hosted service.
 - Steam identity linking does not import the user's game library or grant game access.
+
+
+## Authenticated cloud queue prototype
+- Queue requests now require a verified NOVA Firebase ID token and are stored in Firestore, scoped to the requesting NOVA UID.
+- A user may have at most three waiting prototype requests; status lookup only returns that user's own request.
+- Firestore client rules explicitly deny direct access to queue requests, OAuth states and platform identity claims. The trusted API uses Firebase Admin SDK.
+- This queue is request tracking only. It does not start a game, allocate a GPU, provide streaming, or guarantee a session. No GPU workers are attached.
+- Deploy the updated `firestore.rules` before production use. Configure a Firestore TTL policy for `queueRequests.expiresAt` if automatic cleanup is desired.
