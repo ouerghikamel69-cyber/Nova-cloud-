@@ -41,3 +41,21 @@ else:
 if not (root / "app" / "google-services.json").exists():
     raise SystemExit("android/app/google-services.json is missing.")
 print("Firebase Google Services Gradle plugin configured.")
+
+# Add Bluetooth permissions to the generated Android manifest.
+manifest = root / "app" / "src" / "main" / "AndroidManifest.xml"
+if not manifest.exists():
+    raise SystemExit(f"Missing generated Android manifest: {manifest}")
+manifest_text = manifest.read_text(encoding="utf-8")
+permissions = [
+    '    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />',
+    '    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />',
+    '    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />',
+]
+for permission in permissions:
+    permission_name = permission.split('"')[1]
+    if permission_name not in manifest_text:
+        close = manifest_text.find(">", manifest_text.find("<manifest"))
+        manifest_text = manifest_text[:close + 1] + "\\n" + permission + manifest_text[close + 1:]
+manifest.write_text(manifest_text, encoding="utf-8")
+print("Bluetooth permissions configured.")
