@@ -228,23 +228,35 @@ class _NovaAuthPanelState extends State<NovaAuthPanel> {
     _platforms(),
   ]);
 
-  Widget _platforms() => Card(color: _panel, child: Column(
-    crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Padding(padding: EdgeInsets.fromLTRB(16, 14, 16, 4),
-        child: Text('منصات الألعاب', style: TextStyle(color: _cyan, fontWeight: FontWeight.bold))),
-      const Padding(padding: EdgeInsets.symmetric(horizontal: 16),
-        child: Text('تفتح الصفحات الرسمية فقط؛ حالة الربط لا تزال غير مفعّلة داخل NOVA.', style: TextStyle(color: Colors.white60, fontSize: 12))),
+  Widget _platforms() => Card(color: _panel, child: Padding(
+    padding: const EdgeInsets.all(14),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('مكتبات الألعاب المرتبطة', style: TextStyle(color: _cyan, fontWeight: FontWeight.bold, fontSize: 17)),
+      const SizedBox(height: 6),
+      const Text('الهدف هو جمع مكتباتك تحت حساب NOVA واحد. هذه المرحلة تفتح المواقع الرسمية فقط؛ لن تظهر أي منصة كمربوطة قبل إكمال التفويض الآمن والتحقق منه على الخادم.',
+        style: TextStyle(color: Colors.white60, fontSize: 12)),
+      const SizedBox(height: 10),
       _platformLink('Steam', Icons.sports_esports, 'https://steamcommunity.com/login/home/'),
       _platformLink('Epic Games', Icons.videogame_asset, 'https://www.epicgames.com/id/login'),
       _platformLink('PlayStation Network', Icons.gamepad, 'https://www.playstation.com/en-us/playstation-network/'),
-    ],
+      _platformLink('Xbox', Icons.sports_esports, 'https://www.xbox.com/'),
+      _platformLink('EA app', Icons.sports_esports, 'https://www.ea.com/ea-app'),
+      _platformLink('Ubisoft Connect', Icons.sports_esports, 'https://www.ubisoft.com/'),
+      _platformLink('Battle.net', Icons.sports_esports, 'https://account.battle.net/'),
+      _platformLink('Riot Games', Icons.sports_esports, 'https://account.riotgames.com/'),
+      _platformLink('Google Play', Icons.android, 'https://play.google.com/store/games'),
+      const Divider(height: 24),
+      const Text('حالة التكامل: غير مفعّل بعد. ربط المكتبات الحقيقي يحتاج OAuth أو واجهات رسمية وخادماً وسيطاً لحماية رموز الوصول. لا تدخل كلمة مرور أي منصة داخل NOVA.',
+        style: TextStyle(color: Colors.orangeAccent, fontSize: 12)),
+    ]),
   ));
 
   Widget _platformLink(String name, IconData icon, String url) => ListTile(
     dense: true,
+    contentPadding: EdgeInsets.zero,
     leading: Icon(icon, color: _cyan),
     title: Text(name),
-    subtitle: const Text('غير مربوط — فتح الموقع الرسمي'),
+    subtitle: const Text('فتح الموقع الرسمي — الربط قيد التطوير'),
     trailing: const Icon(Icons.open_in_new, color: _cyan),
     onTap: () async {
       final opened = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
