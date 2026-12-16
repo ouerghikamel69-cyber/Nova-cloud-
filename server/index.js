@@ -1,33 +1,33 @@
 import http from "node:http";
-import { randomUUID } from "node:crypto";
+import { randomBytes, timingSafeEqual } from "node:crypto";
+import { initializeApp, cert, getApps } from "firebase-admin/app";
+import { getAuth } from "firebase-admin/auth";
+import { FieldValue, getFirestore } from "firebase-admin/firestore";
 
 const PORT = Number(process.env.PORT || 8080);
-const BRAND = "WERGHI DEVELOLOPPER";
+const PUBLIC_URL = (process.env.NOVA_PUBLIC_URL || "").replace(/\/$/, "");
+const CORS_ORIGIN = process.env.CORS_ORIGIN || "null";
 const SERVICE = "NOVA CLOUD";
-const CONFIG = Object.freeze({
-  brand: BRAND,
-  service: SERVICE,
-  region: process.env.NOVA_REGION || "global",
-  sessionTimeLimit: null,
-  maxResolution: "1920x1080",
-  maxFps: 45,
-  catalogMode: "limited-exclusive",
-  status: "prototype",
-  streamingReady: false
-});
+const STEAM_ENDPOINT = "https://steamcommunity.com/openid/login";
+const STATE_TTL_MS = 10 * 60 * 1000;
 
-// Prototype-only in-memory queue. Replace with Redis/PostgreSQL and a GPU
-// session orchestrator before public production use.
-const waiting = [];
-const sessions = new Map();
+if (!process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
+  console.warn("FIREBASE_SERVICE_ACCOUNT_JSON is missing; authenticated API routes will return 503.");
+} else if (getApps().length === 0) {
+  const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
+  initializeApp({ credential: cert(serviceAccount) });
+}
+const db = getApps().length ? getFirestore() : null;
 
-function send(res, status, data) {
+function send(res, status, data, extraHeaders = {}) {
   res.writeHead(status, {
     "content-type": "application/json; charset=utf-8",
     "cache-control": "no-store",
-    "access-control-allow-origin": process.env.CORS_ORIGIN || "null",
+    "access-control-allow-origin": CORS_ORIGIN,
     "access-control-allow-methods": "GET,POST,OPTIONS",
-    "access-control-allow-headers": "content-type,authorization"
+    "access-control-allow-headers": "content-type,authorization",
+    "vary": "Origin",
+    ...extraHeaders
   });
   res.end(JSON.stringify(data));
 }
@@ -48,49 +48,146 @@ function readBody(req) {
     req.on("error", reject);
   });
 }
+function safeEqual(a, b) {
+  const left = Buffer.from(String(a));
+  const right = Buffer.from(String(b));
+  return left.length === right.length && timingSafeEqual(left, right);
+}
+async function requireNovaUser(req) {
+  if (!db) throw Object.assign(new Error("Server authentication is not configured."), { status: 503 });
+  const header = req.headers.authorization || "";
+  const match = header.match(/^Bearer (.+)$/i);
+  if (!match) throw Object.assign(new Error("Sign in to NOVA first."), { status: 401 });
+  const decoded = await getAuth().verifyIdToken(match[1], true);
+  if (!decoded.email_verified) throw Object.assign(new Error("Verify your NOVA email first."), { status: 403 });
+  return decoded;
+}
+function callbackUrl(state) {
+  return `${PUBLIC_URL}/api/v1/auth/steam/callback?state=${encodeURIComponent(state)}`;
+}
+async function validateSteamResponse(params, expectedReturnTo) {
+  const mode = params.get("openid.mode");
+  const endpoint = params.get("openid.op_endpoint");
+  const claimedId = params.get("openid.claimed_id") || "";
+  const identity = params.get("openid.identity") || "";
+  const returnTo = params.get("openid.return_to") || "";
+  if (mode !== "id_res" || endpoint !== STEAM_ENDPOINT || returnTo !== expectedReturnTo) return null;
+  const match = claimedId.match(/^https:\/\/steamcommunity\.com\/openid\/id\/(\d{17})$/);
+  if (!match || identity !== claimedId) return null;
+
+  const body = new URLSearchParams();
+  for (const [key, value] of params.entries()) {
+    if (key.startsWith("openid.")) body.append(key, value);
+  }
+  body.set("openid.mode", "check_authentication");
+  const response = await fetch(STEAM_ENDPOINT, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body
+  });
+  if (!response.ok) return null;
+  const text = await response.text();
+  return /\bis_valid:true\b/.test(text) ? match[1] : null;
+}
 
 const server = http.createServer(async (req, res) => {
   if (req.method === "OPTIONS") return send(res, 204, {});
   const url = new URL(req.url || "/", "http://localhost");
   try {
     if (req.method === "GET" && url.pathname === "/health") {
-      return send(res, 200, { ok: true, service: SERVICE, operator: BRAND, status: CONFIG.status });
+      return send(res, 200, { ok: true, service: SERVICE, status: "ready" });
     }
-    if (req.method === "GET" && url.pathname === "/api/v1/config") {
-      return send(res, 200, CONFIG);
-    }
-    if (req.method === "GET" && url.pathname === "/api/v1/catalog") {
-      // Only publish titles after NOVA has secured distribution/streaming rights.
-      return send(res, 200, { mode: CONFIG.catalogMode, games: [], note: "Add only licensed titles to the NOVA exclusive catalog." });
-    }
-    if (req.method === "POST" && url.pathname === "/api/v1/queue") {
-      const body = await readBody(req);
-      if (typeof body.gameId !== "string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(body.gameId)) {
-        return send(res, 400, { error: "A valid gameId is required." });
+    if (req.method === "POST" && url.pathname === "/api/v1/auth/steam/start") {
+      const user = await requireNovaUser(req);
+      if (!PUBLIC_URL.startsWith("https://")) {
+        return send(res, 503, { error: "Set NOVA_PUBLIC_URL to the deployed HTTPS API URL." });
       }
-      const id = randomUUID();
-      const entry = { id, gameId: body.gameId, createdAt: new Date().toISOString(), state: "waiting" };
-      waiting.push(entry);
-      return send(res, 202, { ...entry, position: waiting.length, message: "Queue prototype only; no GPU host is attached." });
+      const state = randomBytes(32).toString("hex");
+      await db.collection("oauthStates").doc(state).create({
+        uid: user.uid, provider: "steam",
+        createdAt: FieldValue.serverTimestamp(),
+        expiresAt: Date.now() + STATE_TTL_MS
+      });
+      const returnTo = callbackUrl(state);
+      const authUrl = new URL(STEAM_ENDPOINT);
+      authUrl.searchParams.set("openid.ns", "http://specs.openid.net/auth/2.0");
+      authUrl.searchParams.set("openid.mode", "checkid_setup");
+      authUrl.searchParams.set("openid.return_to", returnTo);
+      authUrl.searchParams.set("openid.realm", PUBLIC_URL);
+      authUrl.searchParams.set("openid.identity", "http://specs.openid.net/auth/2.0/identifier_select");
+      authUrl.searchParams.set("openid.claimed_id", "http://specs.openid.net/auth/2.0/identifier_select");
+      return send(res, 200, { authorizationUrl: authUrl.toString() });
     }
-    if (req.method === "GET" && url.pathname.startsWith("/api/v1/queue/")) {
-      const id = url.pathname.split("/").pop();
-      const entry = waiting.find(item => item.id === id);
-      return entry ? send(res, 200, entry) : send(res, 404, { error: "Queue entry not found." });
-    }
-    if (req.method === "GET" && url.pathname === "/api/v1/admin/overview") {
-      const token = process.env.NOVA_ADMIN_TOKEN;
-      if (!token || req.headers.authorization !== `Bearer ${token}`) {
-        return send(res, 401, { error: "Unauthorized" });
+    if (req.method === "GET" && url.pathname === "/api/v1/auth/steam/callback") {
+      const state = url.searchParams.get("state") || "";
+      if (!/^[a-f0-9]{64}$/.test(state) || !db) {
+        return send(res, 400, { error: "Invalid or expired link request." });
       }
-      return send(res, 200, { waiting: waiting.length, activeSessions: sessions.size, gpuWorkers: 0, streamingReady: false });
+      const stateRef = db.collection("oauthStates").doc(state);
+      const stateSnap = await stateRef.get();
+      if (!stateSnap.exists) return send(res, 400, { error: "Link request was already used or expired." });
+      const pending = stateSnap.data();
+      const expectedReturnTo = callbackUrl(state);
+      if (pending.provider !== "steam" || pending.expiresAt < Date.now()) {
+        await stateRef.delete();
+        return send(res, 400, { error: "Link request expired. Return to NOVA and try again." });
+      }
+      const steamId = await validateSteamResponse(url.searchParams, expectedReturnTo);
+      if (!steamId) {
+        await stateRef.delete();
+        return send(res, 400, { error: "Steam identity could not be verified." });
+      }
+      const userRef = db.collection("users").doc(pending.uid);
+      const identityRef = db.collection("platformIdentities").doc(`steam_${steamId}`);
+      await db.runTransaction(async tx => {
+        const [identitySnap, userSnap] = await Promise.all([tx.get(identityRef), tx.get(userRef)]);
+        if (identitySnap.exists && identitySnap.data().uid !== pending.uid) {
+          throw Object.assign(new Error("This Steam account is already linked to another NOVA account."), { status: 409 });
+        }
+        if (!userSnap.exists) throw Object.assign(new Error("NOVA profile not found."), { status: 404 });
+        tx.set(identityRef, { uid: pending.uid, provider: "steam", steamId, linkedAt: FieldValue.serverTimestamp() });
+        tx.set(userRef, { platformConnections: { steam: {
+          connected: true, steamId, profileUrl: `https://steamcommunity.com/profiles/${steamId}`,
+          linkedAt: FieldValue.serverTimestamp()
+        } } }, { merge: true });
+        tx.delete(stateRef);
+      });
+      res.writeHead(200, {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "no-store",
+        "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'",
+        "referrer-policy": "no-referrer"
+      });
+      return res.end("<!doctype html><meta charset=utf-8><title>NOVA Steam link</title><main style='font:16px system-ui;max-width:520px;margin:12vh auto;padding:24px;background:#111827;color:#e5e7eb;border-radius:16px'><h1>Steam linked to NOVA</h1><p>Identity verified. Return to NOVA and refresh the Accounts screen.</p></main>");
+    }
+    if (req.method === "GET" && url.pathname === "/api/v1/auth/steam/status") {
+      const user = await requireNovaUser(req);
+      const snap = await db.collection("users").doc(user.uid).get();
+      const steam = snap.get("platformConnections.steam");
+      return send(res, 200, steam?.connected
+        ? { connected: true, steamId: steam.steamId, profileUrl: steam.profileUrl }
+        : { connected: false });
+    }
+    if (req.method === "POST" && url.pathname === "/api/v1/auth/steam/unlink") {
+      const user = await requireNovaUser(req);
+      const userRef = db.collection("users").doc(user.uid);
+      await db.runTransaction(async tx => {
+        const snap = await tx.get(userRef);
+        const steam = snap.get("platformConnections.steam");
+        if (steam?.steamId) {
+          const identityRef = db.collection("platformIdentities").doc(`steam_${steam.steamId}`);
+          const identitySnap = await tx.get(identityRef);
+          if (identitySnap.exists && identitySnap.data().uid === user.uid) tx.delete(identityRef);
+        }
+        tx.set(userRef, { platformConnections: { steam: FieldValue.delete() } }, { merge: true });
+      });
+      return send(res, 200, { connected: false });
     }
     return send(res, 404, { error: "Not found" });
   } catch (error) {
-    return send(res, 400, { error: error.message || "Bad request" });
+    console.error("API request failed:", error.message);
+    return send(res, error.status || 400, { error: error.status ? error.message : "Request could not be completed." });
   }
 });
 
-server.listen(PORT, "0.0.0.0", () => {
-  console.log(`${BRAND} | ${SERVICE} API listening on ${PORT}`);
-});
+server.listen(PORT, "0.0.0.0", () => console.log(`NOVA API listening on ${PORT}`));
