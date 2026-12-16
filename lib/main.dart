@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'engine/nova_engine.dart';
+import 'stores/store_web_view.dart';
 
 void main() => runApp(const NovaGamesApp());
 const bg = Color(0xFF080B14), panel = Color(0xFF141B2B), violet = Color(0xFF8B5CF6), cyan = Color(0xFF22D3EE);
@@ -53,13 +55,17 @@ class _NovaHomeState extends State<NovaHome> {
   String qualityProfile = 'الخدمة المجانية';
   double renderScale = 1.0, motionBlur = 0, shadowQuality = 2, textureQuality = 2, rayTracing = 0, fpsTarget = 45;
   bool autoResolution = true, reflections = true, antiAliasing = true, framePacing = true;
+  bool keepScreenOn = true, preferHighRefreshRate = true;
+  String engineStatus = 'لم يتم فحص الجهاز بعد';
+  String deviceSummary = '';
+  String storeUrl = 'https://store.steampowered.com/';
   Future<void> openLink(String url) async {
     final ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
     if (!ok && mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر فتح الرابط.')));
   }
   @override
   Widget build(BuildContext context) {
-    final pages = [_home(), _downloads(), _library(), _booster()];
+    final pages = [_home(), _downloads(), _library(), _booster(), _stores()];
     return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
       appBar: AppBar(backgroundColor: bg, title: const Row(children: [
         Icon(Icons.hexagon, color: cyan), SizedBox(width: 8),
@@ -74,6 +80,7 @@ class _NovaHomeState extends State<NovaHome> {
           NavigationDestination(icon: Icon(Icons.download), label: 'التنزيلات'),
           NavigationDestination(icon: Icon(Icons.sports_esports), label: 'المكتبة'),
           NavigationDestination(icon: Icon(Icons.speed), label: 'Booster'),
+          NavigationDestination(icon: Icon(Icons.storefront), label: 'المتاجر'),
         ]),
     ));
   }
@@ -169,9 +176,41 @@ class _NovaHomeState extends State<NovaHome> {
     SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('تنعيم الحواف'), value: antiAliasing, onChanged: (v) => setState(() => antiAliasing = v)),
     Card(color: panel, child: const Padding(padding: EdgeInsets.all(14), child: Text('وضع الجهاز الضعيف يعطي الأولوية لتوقيت الإطارات ويقترح خفض المؤثرات الثقيلة. لا يمكن ضمان عدم هبوط الإطارات؛ كما أن 4K وتتبع الأشعة يعتمدان على دعم GPU واللعبة. رفع الدقة لا يعوّض قدرة المعالج الرسومي.', style: TextStyle(color: Colors.orangeAccent, fontSize: 12)))),
     const SizedBox(height: 8),
+    const SizedBox(height: 14),
+    const Text('المحرك الأصلي للجهاز', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+    Card(color: panel, child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(engineStatus, style: const TextStyle(color: cyan, fontWeight: FontWeight.bold)),
+      if (deviceSummary.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(deviceSummary)),
+      SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('إبقاء شاشة NOVA مستيقظة'), value: keepScreenOn, onChanged: (v) => setState(() => keepScreenOn = v)),
+      SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('تفضيل أعلى تردد شاشة مدعوم'), value: preferHighRefreshRate, onChanged: (v) => setState(() => preferHighRefreshRate = v)),
+      FilledButton.icon(onPressed: _applyNativeEngine, icon: const Icon(Icons.tune), label: const Text('فحص الجهاز وتطبيق إعداد NOVA')),
+    ]))),
+    const SizedBox(height: 8),
+    const Text('المحرك الحالي يقرأ قدرات الجهاز ويضبط نافذة NOVA وتفضيل وضع العرض فقط. تغيير الظلال أو تتبع الأشعة داخل لعبة خارجية يحتاج تكاملاً مع محرك اللعبة أو طبقة توافق فعلية؛ لا يمكن فرضه على أي لعبة من تطبيق عادي.', style: TextStyle(color: Colors.orangeAccent, fontSize: 12)),
+    const SizedBox(height: 8),
     const Text('الجلسات: لا يضع NOVA حداً زمنياً أو عدداً أقصى للجلسات في تصميمه. قد تظل هناك حدود من اللعبة أو المتجر أو نظام التشغيل أو الإنترنت.', style: TextStyle(color: Colors.white70, fontSize: 12)),
   ]);
 
+  Future<void> _applyNativeEngine() async {
+    setState(() { engineStatus = 'يفحص الجهاز ويطبّق إعدادات نافذة NOVA...'; });
+    try {
+      final info = await NovaEngine.inspectDevice();
+      final applied = await NovaEngine.applyAppProfile(profile: qualityProfile, keepScreenOn: keepScreenOn, preferHighRefreshRate: preferHighRefreshRate);
+      final rates = (info['refreshRates'] as List?)?.join(', ') ?? 'غير متاح';
+      setState(() {
+        deviceSummary = info['supported'] == true ? '${info['manufacturer']} ${info['model']} • Android ${info['androidVersion']} • RAM ${(info['ramGb'] as num? ?? 0).toStringAsFixed(1)} GB • ترددات الشاشة: $rates Hz' : (info['message']?.toString() ?? 'معلومات الجهاز غير متاحة');
+        engineStatus = applied['applied'] == true ? 'تم تطبيق إعدادات نافذة NOVA. هذا ليس تعديلاً مباشراً لمحرك اللعبة.' : (applied['message']?.toString() ?? 'تعذر تطبيق الإعدادات');
+      });
+    } catch (e) { setState(() { engineStatus = 'تعذر تشغيل جسر المحرك: $e'; }); }
+  }
+
+  Widget _stores() => Column(children: [
+    Padding(padding: const EdgeInsets.all(12), child: Wrap(spacing: 8, children: [
+      ChoiceChip(label: const Text('Steam'), selected: storeUrl.contains('steampowered'), onSelected: (_) => setState(() => storeUrl = 'https://store.steampowered.com/')),
+      ChoiceChip(label: const Text('Epic Games'), selected: storeUrl.contains('epicgames'), onSelected: (_) => setState(() => storeUrl = 'https://store.epicgames.com/')),
+    ])),
+    Expanded(child: StoreWebView(key: ValueKey(storeUrl), url: storeUrl)),
+  ]);
   Widget _sliderSetting(String title, double value, double min, double max, ValueChanged<double> onChanged, String trailing) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 7),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
