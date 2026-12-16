@@ -61,6 +61,11 @@ Steam OpenID linking is implemented in source, including verified Firebase user 
 - Android-only device inspection, thermal readings, display-mode selection, and Android package launching are not applied to Windows. Windows games continue through their official PC launchers/store pages.
 
 
+
+## Security hardening
+
+NOVA includes a security baseline for server-verified account linking, Firebase authorization, origin restrictions, security headers and basic API rate limiting. Production deployment still requires HTTPS, least-privilege Firebase Admin credentials, a distributed WAF/rate limiter, App Check, monitoring, backups and a reviewed Firestore rules deployment. See [docs/security-hardening.md](docs/security-hardening.md). Source-level safeguards do not constitute a penetration test or security certification.
+
 ## Unified gaming platform integrations
 - The Account Hub lists official entry points for Steam, Epic, PlayStation Network, Xbox, EA app, Ubisoft Connect, Battle.net, Riot Games, and Google Play.
 - These are currently official-site links, not verified account connections or imported libraries. The UI explicitly keeps them in a pending state.
