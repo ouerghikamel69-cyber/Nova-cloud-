@@ -1,17 +1,30 @@
-import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// Native bridge for device capabilities and NOVA's supported app-window settings.
-/// It does not inject settings into third-party games or bypass anti-cheat.
+/// Native bridge for device capabilities and NOVA-owned app-window settings.
+/// Native device tuning is Android-only; other platforms use safe app defaults.
 class NovaEngine {
   static const _channel = MethodChannel('com.nova.games/engine');
 
+  static bool get _isAndroid =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
   static Future<Map<String, dynamic>> inspectDevice() async {
-    if (!Platform.isAndroid) {
-      return {'supported': false, 'message': 'فحص العتاد الأصلي متاح حالياً على Android فقط.'};
+    if (!_isAndroid) {
+      return {
+        'supported': false,
+        'message': 'فحص العتاد الأصلي متاح حالياً على Android فقط.',
+      };
     }
-    final result = await _channel.invokeMapMethod<String, dynamic>('inspectDevice');
-    return result ?? {'supported': false, 'message': 'تعذر قراءة معلومات الجهاز.'};
+    try {
+      final result = await _channel.invokeMapMethod<String, dynamic>('inspectDevice');
+      return result ?? {
+        'supported': false,
+        'message': 'تعذر قراءة معلومات الجهاز.',
+      };
+    } on PlatformException catch (error) {
+      return {'supported': false, 'message': error.message ?? 'تعذر فحص الجهاز.'};
+    }
   }
 
   static Future<Map<String, dynamic>> applyAppProfile({
@@ -19,19 +32,40 @@ class NovaEngine {
     required bool keepScreenOn,
     required bool preferHighRefreshRate,
   }) async {
-    if (!Platform.isAndroid) {
-      return {'applied': false, 'message': 'تطبيق إعدادات نافذة NOVA الأصلية متاح حالياً على Android فقط.'};
+    if (!_isAndroid) {
+      return {
+        'applied': false,
+        'message': 'إعدادات العتاد الأصلية غير متاحة على هذا النظام.',
+      };
     }
-    final result = await _channel.invokeMapMethod<String, dynamic>('applyAppProfile', {
-      'profile': profile,
-      'keepScreenOn': keepScreenOn,
-      'preferHighRefreshRate': preferHighRefreshRate,
-    });
-    return result ?? {'applied': false, 'message': 'لم يرجع محرك Android نتيجة.'};
+    try {
+      final result = await _channel.invokeMapMethod<String, dynamic>(
+        'applyAppProfile',
+        {
+          'profile': profile,
+          'keepScreenOn': keepScreenOn,
+          'preferHighRefreshRate': preferHighRefreshRate,
+        },
+      );
+      return result ?? {
+        'applied': false,
+        'message': 'لم يرجع محرك Android نتيجة.',
+      };
+    } on PlatformException catch (error) {
+      return {'applied': false, 'message': error.message ?? 'تعذر تطبيق الملف.'};
+    }
   }
 
   static Future<bool> launchOfficialApp(String packageName) async {
-    if (!Platform.isAndroid) return false;
-    return await _channel.invokeMethod<bool>('launchOfficialApp', {'packageName': packageName}) ?? false;
+    if (!_isAndroid) return false;
+    try {
+      return await _channel.invokeMethod<bool>(
+            'launchOfficialApp',
+            {'packageName': packageName},
+          ) ??
+          false;
+    } on PlatformException {
+      return false;
+    }
   }
 }
