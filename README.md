@@ -30,7 +30,7 @@ Official storefronts open in the device's default browser so the same navigation
 - Android application ID: `com.nova.cloud`.
 - Firebase project: `nova-super-app-39f7f` (client configuration only; Firebase Auth and Firestore still require explicit setup and security rules).
 - Android, Windows, web, Linux, macOS and iOS build jobs are defined in `.github/workflows/build-release.yml`.
-- Account Hub currently opens official Steam, Epic and PlayStation sign-in pages; it does not yet perform OAuth linking or import libraries.
+- Steam identity linking now has a server-verified OpenID flow in source code; it is not live until the API is deployed and its Firebase server environment is configured. Epic and PlayStation still require separate approved provider integrations.
 - The cloud API remains a control-plane prototype. It does not provide GPU game streaming or a live game catalog.
 
 
@@ -44,7 +44,7 @@ Before sign-in can work in production, in Firebase Console for project `nova-sup
 
 The Firestore rules restrict each profile to its authenticated owner. Do not make the database public. The same Firebase project can provide shared NOVA identities, but NOVA APP must also initialize this project and use the same Auth tenant/profile schema. Windows and web need their own registered Firebase app configuration before Firebase sign-in is enabled there.
 
-Steam, Epic and PlayStation buttons currently open official pages only; no OAuth account linking is claimed. Cloud game streaming is still a prototype and needs licensed game rights, GPU hosts, a session orchestrator and low-latency media transport.
+Steam OpenID linking is implemented in source, including verified Firebase user binding, one-time state, duplicate-link protection, status and unlink routes. It is not deployed/configured yet. Steam library import is not implemented; Epic and PlayStation require separate approved integrations. Cloud game streaming is still a prototype and needs licensed game rights, GPU hosts, a session orchestrator and low-latency media transport.
 
 
 ## Controller hub and game library
@@ -73,3 +73,12 @@ Steam, Epic and PlayStation buttons currently open official pages only; no OAuth
 - Windows CI packages the full Flutter runtime as a portable ZIP and creates a Windows installer named `NOVA-CLOUD-GAMING-Setup.exe`. The installer is not Authenticode-signed unless a trusted code-signing certificate is separately configured.
 - Firestore profile reads and writes require a verified Firebase email. Deploy updated rules to the Firebase project before relying on this enforcement.
 - The current Firebase client registration is Android-only. Windows Firebase sign-in remains disabled until the Windows app is registered and its generated options are configured.
+
+
+## Steam identity linking
+- The Account Hub includes a Steam OpenID connect/status/unlink panel.
+- The backend verifies the NOVA Firebase ID token, verifies the OpenID assertion with Steam, and binds the SteamID to the NOVA UID.
+- Configure the server using the checklist in [docs/steam-openid-deployment.md](docs/steam-openid-deployment.md).
+- Build clients with `--dart-define=NOVA_API_BASE_URL=https://YOUR-API-HOST`.
+- The Render blueprint uses a Starter service; review billing and approve deployment before creating a hosted service.
+- Steam identity linking does not import the user's game library or grant game access.
