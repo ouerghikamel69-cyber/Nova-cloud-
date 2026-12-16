@@ -50,6 +50,7 @@ class NovaHome extends StatefulWidget {
 class _NovaHomeState extends State<NovaHome> {
   int tab = 0;
   String filter = 'الكل', search = '';
+  String qualityProfile = 'الخدمة المجانية';
   Future<void> openLink(String url) async {
     final ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
     if (!ok && mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر فتح الرابط.')));
@@ -136,16 +137,28 @@ class _NovaHomeState extends State<NovaHome> {
   Widget _booster() => ListView(padding: const EdgeInsets.all(16), children: [
     const Text('NOVA GAME BOOSTER', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
     const SizedBox(height: 8),
-    const Text('مركز أدوات يساعدك على تجهيز الهاتف قبل اللعب. لا يمكن للتطبيق زيادة قدرة المعالج أو الذاكرة فعلياً، والنتيجة تعتمد على جهازك واللعبة.'),
+    const Text('اختر ملف الجودة المستهدف. سيحاول NOVA ضبط الإعدادات المتاحة، لكن الأداء الفعلي يعتمد على المعالج والرسوميات واللعبة والتعريفات.'),
     const SizedBox(height: 14),
-    _setting('وضع اللعب','فعّل وضع عدم الإزعاج من إعدادات Android قبل اللعب'),
-    _setting('الأداء','أغلق التطبيقات التي لا تحتاجها يدوياً واترك مساحة تخزين كافية'),
-    _setting('الحرارة','تجنب اللعب أثناء شحن الهاتف إذا ارتفعت حرارته'),
-    _setting('الشبكة','استخدم اتصالاً مستقراً وأوقف التنزيلات الكبيرة أثناء اللعب'),
-    _setting('الشاشة','اختر معدل التحديث المدعوم من إعدادات شاشة جهازك'),
+    Wrap(spacing: 8, runSpacing: 8, children: [
+      ChoiceChip(label: const Text('مجاني • 1080p / 45 FPS'), selected: qualityProfile == 'الخدمة المجانية', onSelected: (_) => setState(() => qualityProfile = 'الخدمة المجانية')),
+      ChoiceChip(label: const Text('جهاز متوسط • 4K / 60 FPS'), selected: qualityProfile == 'جهاز متوسط', onSelected: (_) => setState(() => qualityProfile = 'جهاز متوسط')),
+      ChoiceChip(label: const Text('جهاز ضعيف • 2K / 30 FPS'), selected: qualityProfile == 'جهاز ضعيف', onSelected: (_) => setState(() => qualityProfile = 'جهاز ضعيف')),
+    ]),
     const SizedBox(height: 12),
-    _platform('إعدادات Android','افتح إعدادات الهاتف لإدارة البطارية والشاشة والتطبيقات','https://support.google.com/android/'),
-    const Text('NOVA Booster لا يتجاوز قيود Android، ولا ينظف RAM بالقوة أو يَعِد بزيادة FPS غير مضمونة. أدوات التحكم المباشر بالجهاز تتطلب صلاحيات Android واختباراً على كل جهاز.', style: TextStyle(color: Colors.orangeAccent, fontSize: 12)),
+    Card(color: panel, child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('ملف الجودة المختار', style: TextStyle(color: cyan, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 6),
+      Text(qualityProfile, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+      Text(qualityProfile == 'الخدمة المجانية' ? 'الهدف: 1920×1080 حتى 45 FPS' : qualityProfile == 'جهاز متوسط' ? 'الهدف: 3840×2160 حتى 60 FPS' : 'الهدف: 2560×1440 حتى 30 FPS'),
+    ]))),
+    const SizedBox(height: 10),
+    _setting('التوافق','ملفات تشغيل مختلفة حسب اللعبة ونظام Android أو Windows'),
+    _setting('الدقة الذكية','رفع دقة الصورة عند دعم اللعبة والجهاز؛ الدقة المعروضة ليست دائماً دقة التصيير الداخلية'),
+    _setting('السلاسة','تحديد الإطارات أو تركها مفتوحة عندما تسمح اللعبة والجهاز'),
+    _setting('إعدادات الرسوم','ظلال وإضاءة وخامات ومؤثرات قابلة للضبط لكل لعبة'),
+    _setting('الاستقرار','مراقبة الحرارة والذاكرة وتخفيف الإعدادات عند الحاجة'),
+    const SizedBox(height: 10),
+    const Text('مهم: لا توجد تقنية تضمن FPS لا نهائياً أو تمنع كل هبوط للإطارات على جميع الأجهزة. هذه ملفات جودة مستهدفة؛ وبعض ألعاب PC قد لا تعمل على Android بسبب التوافق أو أنظمة الحماية ومكافحة الغش.', style: TextStyle(color: Colors.orangeAccent, fontSize: 12)),
   ]);
 
   Widget _gameTile(GameEntry g) => Card(color: panel, margin: const EdgeInsets.only(top: 9),
