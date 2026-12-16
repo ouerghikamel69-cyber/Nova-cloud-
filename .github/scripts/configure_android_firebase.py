@@ -1,5 +1,4 @@
 from pathlib import Path
-import sys
 
 def insert_plugin(path: Path, line: str) -> None:
     if not path.exists():
@@ -8,12 +7,23 @@ def insert_plugin(path: Path, line: str) -> None:
     if "com.google.gms.google-services" in text:
         return
     lines = text.splitlines()
-    for index, current in enumerate(lines):
-        if current.strip() == "plugins {":
-            lines.insert(index + 1, "    " + line)
-            path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-            return
-    raise SystemExit(f"No top-level plugins block found in {path}")
+    start = next((i for i, current in enumerate(lines) if current.strip() == "plugins {"), None)
+    if start is None:
+        raise SystemExit(f"No top-level plugins block found in {path}")
+
+    depth = 0
+    closing = None
+    for index in range(start, len(lines)):
+        depth += lines[index].count("{") - lines[index].count("}")
+        if index > start and depth == 0:
+            closing = index
+            break
+    if closing is None:
+        raise SystemExit(f"Unclosed plugins block in {path}")
+
+    # Add after the Flutter plugin loader and the existing Android/Kotlin plugins.
+    lines.insert(closing, "    " + line)
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 root = Path("android")
 settings = next((root / name for name in ("settings.gradle.kts", "settings.gradle") if (root / name).exists()), None)
