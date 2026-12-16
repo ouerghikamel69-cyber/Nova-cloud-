@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: nova-cloud-api
+    runtime: docker
+    dockerfilePath: ./server/Dockerfile
+    dockerContext: ./server
+    healthCheckPath: /health
+    plan: starter
+    envVars:
+      - key: NOVA_REGION
+        value: global
+      - key: NOVA_ADMIN_TOKEN
+        generateValue: true
