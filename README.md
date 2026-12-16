@@ -45,3 +45,10 @@ Before sign-in can work in production, in Firebase Console for project `nova-sup
 The Firestore rules restrict each profile to its authenticated owner. Do not make the database public. The same Firebase project can provide shared NOVA identities, but NOVA APP must also initialize this project and use the same Auth tenant/profile schema. Windows and web need their own registered Firebase app configuration before Firebase sign-in is enabled there.
 
 Steam, Epic and PlayStation buttons currently open official pages only; no OAuth account linking is claimed. Cloud game streaming is still a prototype and needs licensed game rights, GPU hosts, a session orchestrator and low-latency media transport.
+
+
+## Controller hub and game library
+- The Android Controller Hub requests Bluetooth Connect permission, lists paired Bluetooth devices and Android-recognized connected gamepad input devices, and provides an animated status panel.
+- Controller mapping labels, stick sensitivity, dead zone, and axis inversion can be configured and stored locally on the device. These are NOVA-side preferences; they are not injected into third-party games until a compatible game/stream input runtime consumes them.
+- The library includes Play actions. On Android, supported catalog entries attempt to launch their installed official app package; if it is not installed or is unavailable, NOVA opens the official publisher/store page. PC and console entries open their official platform pages.
+- This build does not yet include cloud game streaming. Real remote play requires GPU hosts, a licensed game/session service, and a low-latency video/audio/input transport. A Play button is not evidence of a cloud session.
