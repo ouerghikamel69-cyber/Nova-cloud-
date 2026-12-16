@@ -1,4 +1,4 @@
-name: NOVA GAMES Build
+name: NOVA GAMES Multi-platform Build
 
 on:
   push:
@@ -8,22 +8,27 @@ on:
 permissions:
   contents: read
 
+env:
+  FLUTTER_CHANNEL: stable
+
 jobs:
   android:
-    name: Build Android APK
+    name: Android APK
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with:
-          channel: stable
-      - name: Generate Android platform
-        run: flutter create --platforms=android --org com.nova --project-name games .
-      - name: Install NOVA native Android bridge
+          channel: ${{ env.FLUTTER_CHANNEL }}
+      - name: Generate platform projects
+        run: flutter create --platforms=android,ios,web,windows,macos,linux --org com.nova --project-name games .
+      - name: Install NOVA Android device bridge
         run: |
           mkdir -p android/app/src/main/kotlin/com/nova/games
           cp native/android/MainActivity.kt android/app/src/main/kotlin/com/nova/games/MainActivity.kt
-      - name: Build release APK
+      - name: Analyze
+        run: flutter analyze
+      - name: Build APK
         run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
@@ -31,16 +36,32 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
 
+  web:
+    name: Web application
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: ${{ env.FLUTTER_CHANNEL }}
+      - name: Generate web platform
+        run: flutter create --platforms=web --org com.nova --project-name games .
+      - name: Build web release
+        run: flutter build web --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nova-games-web
+          path: build/web
+          if-no-files-found: error
+
   windows:
-    name: Build Windows package
+    name: Windows desktop
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with:
-          channel: stable
-      - name: Enable Windows desktop
-        run: flutter config --enable-windows-desktop
+          channel: ${{ env.FLUTTER_CHANNEL }}
       - name: Generate Windows platform
         run: flutter create --platforms=windows --org com.nova --project-name games .
       - name: Build Windows release
@@ -55,4 +76,53 @@ jobs:
         with:
           name: nova-games-windows
           path: nova-games-windows.zip
+          if-no-files-found: error
+
+  linux:
+    name: Linux desktop
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: ${{ env.FLUTTER_CHANNEL }}
+      - name: Install Linux build dependencies
+        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libstdc++-12-dev
+      - name: Generate Linux platform
+        run: flutter create --platforms=linux --org com.nova --project-name games .
+      - name: Build Linux release
+        run: flutter build linux --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nova-games-linux
+          path: build/linux/x64/release/bundle
+          if-no-files-found: error
+
+  apple:
+    name: iOS and macOS builds
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: ${{ env.FLUTTER_CHANNEL }}
+      - name: Generate Apple platform projects
+        run: flutter create --platforms=ios,macos --org com.nova --project-name games .
+      - name: Build iOS (unsigned)
+        run: flutter build ios --release --no-codesign
+      - name: Package iOS build output
+        run: |
+          cd build/ios/iphoneos
+          zip -r ../../../nova-games-ios-unsigned.zip Runner.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nova-games-ios-unsigned
+          path: nova-games-ios-unsigned.zip
+          if-no-files-found: error
+      - name: Build macOS release
+        run: flutter build macos --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nova-games-macos
+          path: build/macos/Build/Products/Release
           if-no-files-found: error
