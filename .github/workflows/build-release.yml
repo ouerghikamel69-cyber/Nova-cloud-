@@ -24,6 +24,13 @@ jobs:
         run: flutter create --platforms=android,ios,web,windows,macos,linux --org com.nova --project-name cloud .
       - name: Configure Firebase Gradle plugin
         run: python .github/scripts/configure_android_firebase.py
+      - name: Configure release signing (when repository secrets are supplied)
+        env:
+          NOVA_ANDROID_KEYSTORE_BASE64: ${{ secrets.NOVA_ANDROID_KEYSTORE_BASE64 }}
+          NOVA_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.NOVA_ANDROID_KEYSTORE_PASSWORD }}
+          NOVA_ANDROID_KEY_ALIAS: ${{ secrets.NOVA_ANDROID_KEY_ALIAS }}
+          NOVA_ANDROID_KEY_PASSWORD: ${{ secrets.NOVA_ANDROID_KEY_PASSWORD }}
+        run: python .github/scripts/configure_android_signing.py
       - name: Install NOVA Android device bridge
         run: |
           mkdir -p android/app/src/main/kotlin/com/nova/cloud
@@ -34,7 +41,7 @@ jobs:
         run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
-          name: nova-games-android-apk
+          name: nova-cloud-android-${{ env.NOVA_APK_SIGNING }}-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
 
@@ -68,16 +75,24 @@ jobs:
         run: flutter create --platforms=windows --org com.nova --project-name cloud .
       - name: Build Windows release
         run: flutter build windows --release
-      - name: Package Windows runtime
+      - name: Package Windows runtime and installer
         shell: pwsh
         run: |
           $source = "build/windows/x64/runner/Release"
           if (!(Test-Path "$source/cloud.exe")) { throw "cloud.exe not found in Windows release output" }
-          Compress-Archive -Path "$source/*" -DestinationPath "nova-games-windows.zip" -Force
+          New-Item -ItemType Directory -Force -Path "dist/windows" | Out-Null
+          Copy-Item "$source/*" "dist/windows/" -Recurse -Force
+          Rename-Item "dist/windows/cloud.exe" "NOVA Cloud Gaming.exe"
+          Compress-Archive -Path "dist/windows/*" -DestinationPath "NOVA-CLOUD-GAMING-Windows-Portable.zip" -Force
+          choco install innosetup --yes --no-progress
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "packaging/windows/nova-cloud.iss"
+          if (!(Test-Path "NOVA-CLOUD-GAMING-Setup.exe")) { throw "Windows installer was not produced" }
       - uses: actions/upload-artifact@v4
         with:
-          name: nova-games-windows
-          path: nova-games-windows.zip
+          name: nova-cloud-windows-release
+          path: |
+            NOVA-CLOUD-GAMING-Setup.exe
+            NOVA-CLOUD-GAMING-Windows-Portable.zip
           if-no-files-found: error
 
   linux:
