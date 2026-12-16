@@ -74,9 +74,15 @@ class MainActivity : FlutterActivity() {
     private fun applyAppProfile(args: Map<*, *>): Map<String, Any> {
         val keepAwake = args["keepScreenOn"] as? Boolean ?: true
         val preferHigh = args["preferHighRefreshRate"] as? Boolean ?: true
+        val thermalStatus = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            (getSystemService(Context.POWER_SERVICE) as PowerManager).currentThermalStatus
+        } else -1
+        // Android thermal status: MODERATE (2) or higher disables the high-refresh preference.
+        val thermalProtectionActive = thermalStatus >= PowerManager.THERMAL_STATUS_MODERATE
+        val effectivePreferHigh = preferHigh && !thermalProtectionActive
         runOnUiThread {
             window.decorView.keepScreenOn = keepAwake
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && preferHigh) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && effectivePreferHigh) {
                 try {
                     val activeDisplay = currentDisplay()
                     val bestMode = activeDisplay?.supportedModes?.maxByOrNull { it.refreshRate }
@@ -91,8 +97,10 @@ class MainActivity : FlutterActivity() {
         return mapOf(
             "applied" to true,
             "keepScreenOn" to keepAwake,
-            "preferHighRefreshRate" to preferHigh,
-            "note" to "تم تطبيق إعدادات نافذة NOVA فقط. لا يتم تعديل إعدادات الرسوم داخل ألعاب أخرى."
+            "preferHighRefreshRate" to effectivePreferHigh,
+            "thermalStatus" to thermalStatus,
+            "thermalProtectionActive" to thermalProtectionActive,
+            "note" to if (thermalProtectionActive) "الحماية الحرارية فعّالة: تم تعطيل تفضيل أعلى تردد شاشة بسبب ارتفاع الحالة الحرارية." else "تم تطبيق إعدادات نافذة NOVA فقط. لا يتم تعديل إعدادات الرسوم داخل ألعاب أخرى."
         )
     }
 
