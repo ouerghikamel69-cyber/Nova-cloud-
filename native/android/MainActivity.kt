@@ -54,6 +54,8 @@ class MainActivity : FlutterActivity() {
         val refreshRates = try {
             activeDisplay?.supportedModes?.map { it.refreshRate.toDouble() }?.distinct()?.sorted() ?: emptyList()
         } catch (_: Exception) { emptyList<Double>() }
+        val availableRamGb = memory.availMem / (1024.0 * 1024.0 * 1024.0)
+        val gpuInfo = detectGpu()
         val thermal = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val power = getSystemService(Context.POWER_SERVICE) as PowerManager
             power.currentThermalStatus
@@ -65,10 +67,58 @@ class MainActivity : FlutterActivity() {
             "androidVersion" to Build.VERSION.RELEASE,
             "sdk" to Build.VERSION.SDK_INT,
             "ramGb" to (memory.totalMem / (1024.0 * 1024.0 * 1024.0)),
+            "availableRamGb" to availableRamGb,
+            "cpuCores" to Runtime.getRuntime().availableProcessors(),
+            "gpuVendor" to gpuInfo.first,
+            "gpuRenderer" to gpuInfo.second,
             "abis" to Build.SUPPORTED_ABIS.toList(),
             "refreshRates" to refreshRates,
             "thermalStatus" to thermal
         )
+    }
+
+
+    private fun detectGpu(): Pair<String, String> {
+        var eglDisplay: android.opengl.EGLDisplay? = null
+        var eglSurface: android.opengl.EGLSurface? = null
+        var eglContext: android.opengl.EGLContext? = null
+        return try {
+            eglDisplay = android.opengl.EGL14.eglGetDisplay(android.opengl.EGL14.EGL_DEFAULT_DISPLAY)
+            val versions = IntArray(2)
+            if (eglDisplay == android.opengl.EGL14.EGL_NO_DISPLAY ||
+                !android.opengl.EGL14.eglInitialize(eglDisplay, versions, 0, versions, 1))
+                return Pair("غير متاح", "غير متاح")
+            val configAttrs = intArrayOf(android.opengl.EGL14.EGL_RENDERABLE_TYPE,
+                android.opengl.EGL14.EGL_OPENGL_ES2_BIT, android.opengl.EGL14.EGL_NONE)
+            val configs = arrayOfNulls<android.opengl.EGLConfig>(1)
+            val count = IntArray(1)
+            if (!android.opengl.EGL14.eglChooseConfig(eglDisplay, configAttrs, 0, configs, 0, 1, count, 0) || count[0] == 0)
+                return Pair("غير متاح", "غير متاح")
+            val contextAttrs = intArrayOf(android.opengl.EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, android.opengl.EGL14.EGL_NONE)
+            eglContext = android.opengl.EGL14.eglCreateContext(eglDisplay, configs[0],
+                android.opengl.EGL14.EGL_NO_CONTEXT, contextAttrs, 0)
+            val surfaceAttrs = intArrayOf(android.opengl.EGL14.EGL_WIDTH, 1,
+                android.opengl.EGL14.EGL_HEIGHT, 1, android.opengl.EGL14.EGL_NONE)
+            eglSurface = android.opengl.EGL14.eglCreatePbufferSurface(eglDisplay, configs[0], surfaceAttrs, 0)
+            if (eglContext == android.opengl.EGL14.EGL_NO_CONTEXT ||
+                eglSurface == android.opengl.EGL14.EGL_NO_SURFACE ||
+                !android.opengl.EGL14.eglMakeCurrent(eglDisplay, eglSurface, eglSurface, eglContext))
+                return Pair("غير متاح", "غير متاح")
+            Pair(android.opengl.GLES20.glGetString(android.opengl.GLES20.GL_VENDOR) ?: "غير متاح",
+                android.opengl.GLES20.glGetString(android.opengl.GLES20.GL_RENDERER) ?: "غير متاح")
+        } catch (_: Exception) {
+            Pair("غير متاح", "غير متاح")
+        } finally {
+            try {
+                if (eglDisplay != null && eglDisplay != android.opengl.EGL14.EGL_NO_DISPLAY) {
+                    if (eglSurface != null && eglSurface != android.opengl.EGL14.EGL_NO_SURFACE)
+                        android.opengl.EGL14.eglDestroySurface(eglDisplay, eglSurface)
+                    if (eglContext != null && eglContext != android.opengl.EGL14.EGL_NO_CONTEXT)
+                        android.opengl.EGL14.eglDestroyContext(eglDisplay, eglContext)
+                    android.opengl.EGL14.eglTerminate(eglDisplay)
+                }
+            } catch (_: Exception) { }
+        }
     }
 
     private fun applyAppProfile(args: Map<*, *>): Map<String, Any> {
