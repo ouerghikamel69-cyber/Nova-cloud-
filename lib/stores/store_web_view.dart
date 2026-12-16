@@ -1,74 +1,49 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:webview_flutter_windows/webview_flutter_windows.dart';
 
-class StoreWebView extends StatefulWidget {
+/// Opens official storefronts in the platform's secure default browser.
+/// This keeps the same store flow available on mobile, desktop and web.
+class StoreWebView extends StatelessWidget {
   final String url;
   const StoreWebView({super.key, required this.url});
 
-  @override
-  State<StoreWebView> createState() => _StoreWebViewState();
-}
-
-class _StoreWebViewState extends State<StoreWebView> {
-  final WebviewController _windowsController = WebviewController();
-  bool _ready = false;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    if (Platform.isWindows) _initWindowsWebView();
-  }
-
-  Future<void> _initWindowsWebView() async {
-    try {
-      await _windowsController.initialize();
-      await _windowsController.setPopupWindowPolicy(WebviewPopupWindowPolicy.deny);
-      await _windowsController.setDefaultContextMenusEnabled(true);
-      await _windowsController.loadUrl(widget.url);
-      if (mounted) setState(() => _ready = true);
-    } catch (e) {
-      if (mounted) setState(() => _error = 'تعذر تشغيل WebView2. تأكد من توفر Microsoft Edge WebView2 Runtime. $e');
+  Future<void> _openStore(BuildContext context) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null || (uri.scheme != 'https' && uri.scheme != 'http')) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('رابط المتجر غير صالح.')),
+      );
+      return;
     }
-  }
-
-  @override
-  void dispose() {
-    if (Platform.isWindows) _windowsController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (Platform.isAndroid) {
-      return AndroidView(
-        viewType: 'com.nova.games/store-webview',
-        creationParams: {'url': widget.url},
-        creationParamsCodec: const StandardMessageCodec(),
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!opened && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذر فتح المتجر الرسمي.')),
       );
     }
-    if (Platform.isWindows) {
-      if (_error != null) {
-        return Center(child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(_error!, textAlign: TextAlign.center),
-            const SizedBox(height: 12),
-            FilledButton(
-              onPressed: () => launchUrl(Uri.parse(widget.url), mode: LaunchMode.externalApplication),
-              child: const Text('فتح المتجر في المتصفح'),
-            ),
-          ]),
-        ));
-      }
-      return _ready ? Webview(_windowsController) : const Center(child: CircularProgressIndicator());
-    }
-    return Center(child: FilledButton(
-      onPressed: () => launchUrl(Uri.parse(widget.url), mode: LaunchMode.externalApplication),
-      child: const Text('فتح المتجر الرسمي'),
-    ));
   }
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.storefront_rounded, size: 56),
+          const SizedBox(height: 12),
+          const Text(
+            'سيتم فتح المتجر الرسمي في المتصفح الآمن لجهازك.',
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            onPressed: () => _openStore(context),
+            icon: const Icon(Icons.open_in_new),
+            label: const Text('فتح المتجر الرسمي'),
+          ),
+        ],
+      ),
+    ),
+  );
 }
