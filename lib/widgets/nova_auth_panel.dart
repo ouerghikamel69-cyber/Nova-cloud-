@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'nova_steam_link_panel.dart';
 
 import '../firebase_bootstrap.dart';
@@ -243,39 +242,38 @@ class _NovaAuthPanelState extends State<NovaAuthPanel> {
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('مركز حسابات منصات الألعاب', style: TextStyle(color: _cyan, fontWeight: FontWeight.bold, fontSize: 17)),
       const SizedBox(height: 6),
-      const Text('حالة Steam تُفحص من خادم NOVA. بقية الحسابات تظهر غير مرتبطة حتى يكتمل تفويض رسمي لكل مزود وتُراجع هويته على الخادم.',
+      const Text('Steam لديه مسار تحقق هوية على خادم NOVA. بقية المنصات غير مفعّلة حتى تتوفر موافقات المطور وبيانات OAuth الرسمية واختبارات التحقق.',
         style: TextStyle(color: Colors.white60, fontSize: 12)),
       const SizedBox(height: 10),
       const NovaSteamLinkPanel(),
-      _platformLink('Epic Games', Icons.videogame_asset, 'https://www.epicgames.com/id/login'),
-      _platformLink('Riot Games', Icons.sports_esports, 'https://account.riotgames.com/'),
-      _platformLink('PlayStation Network', Icons.gamepad, 'https://www.playstation.com/en-us/playstation-network/'),
-      _platformLink('Xbox / Microsoft', Icons.sports_esports, 'https://www.xbox.com/'),
-      _platformLink('EA app', Icons.sports_esports, 'https://www.ea.com/ea-app'),
-      _platformLink('Ubisoft Connect', Icons.sports_esports, 'https://www.ubisoft.com/'),
-      _platformLink('Battle.net', Icons.sports_esports, 'https://account.battle.net/'),
-      _platformLink('GOG', Icons.sports_esports, 'https://www.gog.com/'),
-      _platformLink('Rockstar Games', Icons.sports_esports, 'https://www.rockstargames.com/'),
-      _platformLink('Amazon Games', Icons.sports_esports, 'https://gaming.amazon.com/'),
-      _platformLink('Google Play', Icons.android, 'https://play.google.com/store/games'),
+      _platformLink('Epic Games', Icons.videogame_asset),
+      _platformLink('Riot Games', Icons.sports_esports),
+      _platformLink('PlayStation Network', Icons.gamepad),
+      _platformLink('Xbox / Microsoft', Icons.sports_esports),
+      _platformLink('EA app', Icons.sports_esports),
+      _platformLink('Ubisoft Connect', Icons.sports_esports),
+      _platformLink('Battle.net', Icons.sports_esports),
+      _platformLink('GOG', Icons.sports_esports),
+      _platformLink('Rockstar Games', Icons.sports_esports),
+      _platformLink('Amazon Games', Icons.sports_esports),
+      _platformLink('Google Play', Icons.android),
       const Divider(height: 24),
       const Text('لا تدخل كلمة مرور أي منصة داخل NOVA. ربط الهوية لا يعني تلقائياً توفر واجهة لاستيراد مكتبة الألعاب أو تشغيل الألعاب المدفوعة.',
         style: TextStyle(color: Colors.orangeAccent, fontSize: 12)),
     ]),
   ));
 
-  Widget _platformLink(String name, IconData icon, String url) => ListTile(
+  Widget _platformLink(String name, IconData icon) => ListTile(
     dense: true,
     contentPadding: EdgeInsets.zero,
-    leading: Icon(icon, color: _cyan),
+    leading: Icon(icon, color: Colors.white54),
     title: Text(name),
-    subtitle: const Text('غير مرتبط • فتح الموقع الرسمي فقط'),
-    trailing: const Icon(Icons.open_in_new, color: _cyan),
-    onTap: () async {
-      final opened = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-      if (!opened && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر فتح الصفحة الرسمية.')));
-      }
+    subtitle: const Text('غير متصل • يحتاج تفويضاً رسمياً من مزود الخدمة'),
+    trailing: const Icon(Icons.lock_outline, color: Colors.orangeAccent),
+    onTap: () {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('$name لم يُفعّل بعد: يلزم اعتماد OAuth/API رسمي وإعداد الخادم قبل ربط الحساب.'),
+      ));
     },
   );
 }
