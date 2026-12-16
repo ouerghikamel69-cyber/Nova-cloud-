@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'engine/nova_engine.dart';
+import 'engine/nova_smart_engine.dart';
 import 'stores/store_web_view.dart';
 
 void main() => runApp(const NovaGamesApp());
@@ -91,6 +92,7 @@ class _NovaHomeState extends State<NovaHome> {
   bool keepScreenOn = true, preferHighRefreshRate = true;
   String engineStatus = 'لم يتم فحص الجهاز بعد';
   String deviceSummary = '';
+  String smartPolicySummary = 'لم يتم إنشاء توصية بعد';
   String storeUrl = 'https://store.steampowered.com/';
   Future<void> openLink(String url) async {
     final ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
@@ -214,6 +216,8 @@ class _NovaHomeState extends State<NovaHome> {
     const Text('المحرك الأصلي للجهاز', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
     Card(color: panel, child: Padding(padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(engineStatus, style: const TextStyle(color: cyan, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 8),
+      Text('NOVA SMART POLICY: ' + smartPolicySummary),
       if (deviceSummary.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(deviceSummary)),
       SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('إبقاء شاشة NOVA مستيقظة'), value: keepScreenOn, onChanged: (v) => setState(() => keepScreenOn = v)),
       SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('تفضيل أعلى تردد شاشة مدعوم'), value: preferHighRefreshRate, onChanged: (v) => setState(() => preferHighRefreshRate = v)),
@@ -229,13 +233,20 @@ class _NovaHomeState extends State<NovaHome> {
     setState(() { engineStatus = 'يفحص الجهاز ويطبّق إعدادات نافذة NOVA...'; });
     try {
       final info = await NovaEngine.inspectDevice();
+      final policy = NovaSmartEngine.recommend(
+        device: info, profile: qualityProfile, requestedFps: fpsTarget.round(),
+        requestedScale: renderScale, autoResolution: autoResolution,
+        framePacing: framePacing,
+      );
+      await NovaSmartEngine.saveGameProfile('global', policy);
       final applied = await NovaEngine.applyAppProfile(profile: qualityProfile, keepScreenOn: keepScreenOn, preferHighRefreshRate: preferHighRefreshRate);
       final rates = (info['refreshRates'] as List?)?.join(', ') ?? 'غير متاح';
       setState(() {
         final thermal = (info['thermalStatus'] as num?)?.toInt() ?? -1;
         final thermalLabel = thermal < 0 ? 'حالة الحرارة غير متاحة' : thermal == 0 ? 'طبيعية' : thermal == 1 ? 'خفيفة' : thermal == 2 ? 'متوسطة' : thermal == 3 ? 'مرتفعة' : thermal == 4 ? 'حرجة' : thermal == 5 ? 'طارئة' : 'إيقاف حراري';
         deviceSummary = info['supported'] == true ? '${info['manufacturer']} ${info['model']} • Android ${info['androidVersion']} • RAM ${(info['ramGb'] as num? ?? 0).toStringAsFixed(1)} GB • ترددات الشاشة: $rates Hz • الحرارة: $thermalLabel' : (info['message']?.toString() ?? 'معلومات الجهاز غير متاحة');
-        engineStatus = applied['applied'] == true ? 'تم تطبيق إعدادات نافذة NOVA. هذا ليس تعديلاً مباشراً لمحرك اللعبة.' : (applied['message']?.toString() ?? 'تعذر تطبيق الإعدادات');
+        smartPolicySummary = 'FPS ' + policy['targetFps'].toString() + ' • Render ' + (policy['renderScale'] as num).toStringAsFixed(2) + 'x • ' + policy['reason'].toString();
+        engineStatus = applied['applied'] == true ? 'تم فحص الجهاز وحفظ ملف الأداء. إعدادات نافذة NOVA فقط.' : (applied['message']?.toString() ?? 'تعذر تطبيق الإعدادات');
       });
     } catch (e) { setState(() { engineStatus = 'تعذر تشغيل جسر المحرك: $e'; }); }
   }
