@@ -193,14 +193,21 @@ const server = http.createServer(async (req, res) => {
       const userRef = db.collection("users").doc(pending.uid);
       const identityRef = db.collection("platformIdentities").doc(`steam_${steamId}`);
       await db.runTransaction(async tx => {
-        const [identitySnap, userSnap] = await Promise.all([tx.get(identityRef), tx.get(userRef)]);
+        // Re-read and consume one-time state atomically with the identity claim.
+        const [freshState, identitySnap, userSnap] = await Promise.all([
+          tx.get(stateRef), tx.get(identityRef), tx.get(userRef)
+        ]);
+        if (!freshState.exists || freshState.data().uid !== pending.uid ||
+            freshState.data().expiresAt < Date.now()) {
+          throw Object.assign(new Error("Link request was already used or expired."), { status: 400 });
+        }
         if (identitySnap.exists && identitySnap.data().uid !== pending.uid) {
           throw Object.assign(new Error("This Steam account is already linked to another NOVA account."), { status: 409 });
         }
         if (!userSnap.exists) throw Object.assign(new Error("NOVA profile not found."), { status: 404 });
         tx.set(identityRef, { uid: pending.uid, provider: "steam", steamId, linkedAt: FieldValue.serverTimestamp() });
         tx.set(userRef, { platformConnections: { steam: {
-          connected: true, steamId, profileUrl: `https://steamcommunity.com/profiles/${steamId}`,
+          connected: true, steamId, profileUrl: "https://steamcommunity.com/profiles/" + steamId,
           linkedAt: FieldValue.serverTimestamp()
         } } }, { merge: true });
         tx.delete(stateRef);
