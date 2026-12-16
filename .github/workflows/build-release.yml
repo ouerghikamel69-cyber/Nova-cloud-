@@ -10,6 +10,7 @@ permissions:
 
 env:
   FLUTTER_CHANNEL: stable
+  NOVA_API_BASE_URL: ${{ vars.NOVA_API_BASE_URL }}
 
 jobs:
   android:
@@ -43,7 +44,7 @@ jobs:
           NOVA_KEYSTORE_PASSWORD: ${{ secrets.NOVA_ANDROID_KEYSTORE_PASSWORD }}
           NOVA_KEY_ALIAS: ${{ secrets.NOVA_ANDROID_KEY_ALIAS }}
           NOVA_KEY_PASSWORD: ${{ secrets.NOVA_ANDROID_KEY_PASSWORD }}
-        run: flutter build apk --release
+        run: flutter build apk --release --dart-define=NOVA_API_BASE_URL=${{ vars.NOVA_API_BASE_URL }}
       - name: Verify signed APK
         if: env.NOVA_APK_SIGNING == 'signed'
         run: apksigner verify --verbose build/app/outputs/flutter-apk/app-release.apk
@@ -64,7 +65,7 @@ jobs:
       - name: Generate web platform
         run: flutter create --platforms=web --org com.nova --project-name cloud .
       - name: Build web release
-        run: flutter build web --release
+        run: flutter build web --release --dart-define=NOVA_API_BASE_URL=${{ vars.NOVA_API_BASE_URL }}
       - uses: actions/upload-artifact@v4
         with:
           name: nova-games-web
@@ -82,7 +83,7 @@ jobs:
       - name: Generate Windows platform
         run: flutter create --platforms=windows --org com.nova --project-name cloud .
       - name: Build Windows release
-        run: flutter build windows --release
+        run: flutter build windows --release --dart-define=NOVA_API_BASE_URL=${{ vars.NOVA_API_BASE_URL }}
       - name: Package Windows runtime and installer
         shell: pwsh
         run: |
@@ -116,7 +117,7 @@ jobs:
       - name: Generate Linux platform
         run: flutter create --platforms=linux --org com.nova --project-name cloud .
       - name: Build Linux release
-        run: flutter build linux --release
+        run: flutter build linux --release --dart-define=NOVA_API_BASE_URL=${{ vars.NOVA_API_BASE_URL }}
       - uses: actions/upload-artifact@v4
         with:
           name: nova-games-linux
@@ -134,7 +135,7 @@ jobs:
       - name: Generate Apple platform projects
         run: flutter create --platforms=ios,macos --org com.nova --project-name cloud .
       - name: Build iOS (unsigned)
-        run: flutter build ios --release --no-codesign
+        run: flutter build ios --release --no-codesign --dart-define=NOVA_API_BASE_URL=${{ vars.NOVA_API_BASE_URL }}
       - name: Package iOS build output
         run: |
           cd build/ios/iphoneos
@@ -145,7 +146,7 @@ jobs:
           path: nova-games-ios-unsigned.zip
           if-no-files-found: error
       - name: Build macOS release
-        run: flutter build macos --release
+        run: flutter build macos --release --dart-define=NOVA_API_BASE_URL=${{ vars.NOVA_API_BASE_URL }}
       - uses: actions/upload-artifact@v4
         with:
           name: nova-games-macos
