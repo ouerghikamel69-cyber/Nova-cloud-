@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'firebase_bootstrap.dart';
 import 'widgets/nova_auth_panel.dart';
+import 'widgets/nova_controller_panel.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'engine/nova_engine.dart';
 import 'engine/nova_smart_engine.dart';
@@ -106,7 +107,7 @@ class _NovaHomeState extends State<NovaHome> {
   }
   @override
   Widget build(BuildContext context) {
-    final pages = [_home(), _downloads(), _library(), _booster(), _stores(), _accounts()];
+    final pages = [_home(), _downloads(), _library(), const NovaControllerPanel(), _booster(), _stores(), _accounts()];
     return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
       appBar: AppBar(backgroundColor: bg, title: const Row(children: [
         Icon(Icons.hexagon, color: cyan), SizedBox(width: 8),
@@ -120,6 +121,7 @@ class _NovaHomeState extends State<NovaHome> {
           NavigationDestination(icon: Icon(Icons.home_rounded), label: 'الرئيسية'),
           NavigationDestination(icon: Icon(Icons.download), label: 'التنزيلات'),
           NavigationDestination(icon: Icon(Icons.sports_esports), label: 'المكتبة'),
+          NavigationDestination(icon: Icon(Icons.gamepad), label: 'الأذرع'),
           NavigationDestination(icon: Icon(Icons.speed), label: 'Booster'),
           NavigationDestination(icon: Icon(Icons.storefront), label: 'المتاجر'),
           NavigationDestination(icon: Icon(Icons.link), label: 'الحسابات'),
