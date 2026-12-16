@@ -70,4 +70,5 @@ if "novaRelease" not in source or "signingConfigs" not in source:
 gradle.write_text(source, encoding="utf-8")
 with github_env.open("a", encoding="utf-8") as stream:
     stream.write("NOVA_APK_SIGNING=signed\\n")
+    stream.write("NOVA_KEYSTORE_PATH=android/app/nova-release.keystore\\n")
 print("Android release signing configured without exposing key material.")
