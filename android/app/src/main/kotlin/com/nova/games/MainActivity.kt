@@ -50,9 +50,9 @@ class MainActivity : FlutterActivity() {
         val manager = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         val memory = ActivityManager.MemoryInfo()
         manager.getMemoryInfo(memory)
-        val display = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) display else @Suppress("DEPRECATION") windowManager.defaultDisplay
+        val activeDisplay = currentDisplay()
         val refreshRates = try {
-            display?.supportedModes?.map { it.refreshRate.toDouble() }?.distinct()?.sorted() ?: emptyList()
+            activeDisplay?.supportedModes?.map { it.refreshRate.toDouble() }?.distinct()?.sorted() ?: emptyList()
         } catch (_: Exception) { emptyList<Double>() }
         val thermal = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val power = getSystemService(Context.POWER_SERVICE) as PowerManager
@@ -78,8 +78,8 @@ class MainActivity : FlutterActivity() {
             window.decorView.keepScreenOn = keepAwake
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && preferHigh) {
                 try {
-                    val display = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) display else @Suppress("DEPRECATION") windowManager.defaultDisplay
-                    val bestMode = display?.supportedModes?.maxByOrNull { it.refreshRate }
+                    val activeDisplay = currentDisplay()
+                    val bestMode = activeDisplay?.supportedModes?.maxByOrNull { it.refreshRate }
                     if (bestMode != null) {
                         val attrs = window.attributes
                         attrs.preferredDisplayModeId = bestMode.modeId
@@ -94,6 +94,11 @@ class MainActivity : FlutterActivity() {
             "preferHighRefreshRate" to preferHigh,
             "note" to "تم تطبيق إعدادات نافذة NOVA فقط. لا يتم تعديل إعدادات الرسوم داخل ألعاب أخرى."
         )
+    }
+
+    @Suppress("DEPRECATION")
+    private fun currentDisplay(): Display? {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) display else windowManager.defaultDisplay
     }
 
     private fun launchPackage(packageName: String): Boolean {
