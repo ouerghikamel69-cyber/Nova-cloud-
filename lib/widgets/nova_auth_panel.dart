@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../firebase_bootstrap.dart';
 
@@ -72,13 +73,16 @@ class _NovaAuthPanelState extends State<NovaAuthPanel> {
   }
 
   Future<void> _saveProfile(User user, String displayName) async {
-    await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+    final profile = FirebaseFirestore.instance.collection('users').doc(user.uid);
+    final existing = await profile.get();
+    final data = <String, dynamic>{
       'uid': user.uid,
       'email': user.email ?? '',
       'displayName': displayName,
       'updatedAt': FieldValue.serverTimestamp(),
-      'createdAt': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
+    };
+    if (!existing.exists) data['createdAt'] = FieldValue.serverTimestamp();
+    await profile.set(data, SetOptions(merge: true));
   }
 
   Future<void> _resetPassword() async {
@@ -178,6 +182,8 @@ class _NovaAuthPanelState extends State<NovaAuthPanel> {
     const SizedBox(height: 10),
     const Text('لا تشارك كلمة المرور مع أي شخص. بيانات حساب NOVA منفصلة عن كلمات مرور Steam وEpic وPlayStation.',
       style: TextStyle(color: Colors.white60, fontSize: 12)),
+    const SizedBox(height: 18),
+    _platforms(),
   ]);
 
   Widget _signedIn(User user) => ListView(padding: const EdgeInsets.all(16), children: [
@@ -218,5 +224,33 @@ class _NovaAuthPanelState extends State<NovaAuthPanel> {
     const SizedBox(height: 8),
     const Text('ملف NOVA الشخصي يُحفظ في Firestore تحت معرّف حسابك. ربط مكتبات Steam وEpic وPlayStation يحتاج موافقات OAuth مستقلة.',
       style: TextStyle(color: Colors.white60, fontSize: 12)),
+    const SizedBox(height: 18),
+    _platforms(),
   ]);
+
+  Widget _platforms() => Card(color: _panel, child: Column(
+    crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Padding(padding: EdgeInsets.fromLTRB(16, 14, 16, 4),
+        child: Text('منصات الألعاب', style: TextStyle(color: _cyan, fontWeight: FontWeight.bold))),
+      const Padding(padding: EdgeInsets.symmetric(horizontal: 16),
+        child: Text('تفتح الصفحات الرسمية فقط؛ حالة الربط لا تزال غير مفعّلة داخل NOVA.', style: TextStyle(color: Colors.white60, fontSize: 12))),
+      _platformLink('Steam', Icons.sports_esports, 'https://steamcommunity.com/login/home/'),
+      _platformLink('Epic Games', Icons.videogame_asset, 'https://www.epicgames.com/id/login'),
+      _platformLink('PlayStation Network', Icons.gamepad, 'https://www.playstation.com/en-us/playstation-network/'),
+    ],
+  ));
+
+  Widget _platformLink(String name, IconData icon, String url) => ListTile(
+    dense: true,
+    leading: Icon(icon, color: _cyan),
+    title: Text(name),
+    subtitle: const Text('غير مربوط — فتح الموقع الرسمي'),
+    trailing: const Icon(Icons.open_in_new, color: _cyan),
+    onTap: () async {
+      final opened = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      if (!opened && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر فتح الصفحة الرسمية.')));
+      }
+    },
+  );
 }
