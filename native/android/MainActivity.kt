@@ -1,11 +1,15 @@
 package com.nova.cloud
 
+import android.Manifest
 import android.app.ActivityManager
 import android.content.Context
+import android.bluetooth.BluetoothManager
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
+import android.content.pm.PackageManager
+import android.view.InputDevice
 import android.view.Display
 import android.view.View
 import android.webkit.WebResourceRequest
@@ -21,6 +25,8 @@ import io.flutter.plugin.platform.PlatformViewFactory
 
 class MainActivity : FlutterActivity() {
     private val channelName = "com.nova.cloud/engine"
+    private val bluetoothPermissionRequestCode = 7214
+    private var bluetoothPermissionResult: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -32,6 +38,12 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "inspectDevice" -> result.success(inspectDevice())
+                    "requestBluetoothPermission" -> requestBluetoothPermission(result)
+                    "getBluetoothControllers" -> result.success(getBluetoothControllers())
+                    "openBluetoothSettings" -> {
+                        startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS))
+                        result.success(true)
+                    }
                     "applyAppProfile" -> {
                         val args = call.arguments as? Map<*, *> ?: emptyMap<Any, Any>()
                         result.success(applyAppProfile(args))
@@ -44,6 +56,56 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    private fun requestBluetoothPermission(result: MethodChannel.Result) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED) {
+            result.success(true)
+            return
+        }
+        if (bluetoothPermissionResult != null) {
+            result.error("permission_in_progress", "Bluetooth permission request is already active.", null)
+            return
+        }
+        bluetoothPermissionResult = result
+        requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT), bluetoothPermissionRequestCode)
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int, permissions: Array<out String>, grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == bluetoothPermissionRequestCode) {
+            val granted = grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED
+            bluetoothPermissionResult?.success(granted)
+            bluetoothPermissionResult = null
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun getBluetoothControllers(): Map<String, Any?> {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) {
+            return mapOf("permissionRequired" to true, "pairedDevices" to emptyList<Map<String, Any>>(),
+                "connectedControllers" to emptyList<Map<String, Any>>())
+        }
+        val adapter = (getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
+        val paired = try {
+            adapter?.bondedDevices?.map { device ->
+                mapOf("name" to (device.name ?: "Bluetooth device"), "type" to "paired")
+            } ?: emptyList()
+        } catch (_: SecurityException) { emptyList() }
+        val connected = InputDevice.getDeviceIds().mapNotNull { id ->
+            val input = InputDevice.getDevice(id) ?: return@mapNotNull null
+            val isGamepad = (input.sources and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||
+                (input.sources and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
+            if (!isGamepad || input.isVirtual) return@mapNotNull null
+            mapOf("name" to input.name, "vendorId" to input.vendorId,
+                "productId" to input.productId, "descriptor" to input.descriptor)
+        }
+        return mapOf("permissionRequired" to false, "bluetoothEnabled" to (adapter?.isEnabled == true),
+            "pairedDevices" to paired, "connectedControllers" to connected)
     }
 
     private fun inspectDevice(): Map<String, Any?> {
