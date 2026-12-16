@@ -21,11 +21,11 @@ jobs:
         with:
           channel: ${{ env.FLUTTER_CHANNEL }}
       - name: Generate platform projects
-        run: flutter create --platforms=android,ios,web,windows,macos,linux --org com.nova --project-name games .
+        run: flutter create --platforms=android,ios,web,windows,macos,linux --org com.nova --project-name cloud .
       - name: Install NOVA Android device bridge
         run: |
-          mkdir -p android/app/src/main/kotlin/com/nova/games
-          cp native/android/MainActivity.kt android/app/src/main/kotlin/com/nova/games/MainActivity.kt
+          mkdir -p android/app/src/main/kotlin/com/nova/cloud
+          cp native/android/MainActivity.kt android/app/src/main/kotlin/com/nova/cloud/MainActivity.kt
       - name: Analyze
         run: flutter analyze
       - name: Build APK
@@ -45,7 +45,7 @@ jobs:
         with:
           channel: ${{ env.FLUTTER_CHANNEL }}
       - name: Generate web platform
-        run: flutter create --platforms=web --org com.nova --project-name games .
+        run: flutter create --platforms=web --org com.nova --project-name cloud .
       - name: Build web release
         run: flutter build web --release
       - uses: actions/upload-artifact@v4
@@ -63,14 +63,14 @@ jobs:
         with:
           channel: ${{ env.FLUTTER_CHANNEL }}
       - name: Generate Windows platform
-        run: flutter create --platforms=windows --org com.nova --project-name games .
+        run: flutter create --platforms=windows --org com.nova --project-name cloud .
       - name: Build Windows release
         run: flutter build windows --release
       - name: Package Windows runtime
         shell: pwsh
         run: |
           $source = "build/windows/x64/runner/Release"
-          if (!(Test-Path "$source/games.exe")) { throw "games.exe not found in Windows release output" }
+          if (!(Test-Path "$source/cloud.exe")) { throw "cloud.exe not found in Windows release output" }
           Compress-Archive -Path "$source/*" -DestinationPath "nova-games-windows.zip" -Force
       - uses: actions/upload-artifact@v4
         with:
@@ -89,7 +89,7 @@ jobs:
       - name: Install Linux build dependencies
         run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libstdc++-12-dev
       - name: Generate Linux platform
-        run: flutter create --platforms=linux --org com.nova --project-name games .
+        run: flutter create --platforms=linux --org com.nova --project-name cloud .
       - name: Build Linux release
         run: flutter build linux --release
       - uses: actions/upload-artifact@v4
@@ -107,7 +107,7 @@ jobs:
         with:
           channel: ${{ env.FLUTTER_CHANNEL }}
       - name: Generate Apple platform projects
-        run: flutter create --platforms=ios,macos --org com.nova --project-name games .
+        run: flutter create --platforms=ios,macos --org com.nova --project-name cloud .
       - name: Build iOS (unsigned)
         run: flutter build ios --release --no-codesign
       - name: Package iOS build output
