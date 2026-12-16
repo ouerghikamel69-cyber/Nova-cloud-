@@ -11,7 +11,6 @@ const SERVICE = "NOVA CLOUD";
 const STEAM_ENDPOINT = "https://steamcommunity.com/openid/login";
 const STATE_TTL_MS = 10 * 60 * 1000;
 const sessions = new Map();
-const waiting = [];
 const requestWindows = new Map();
 const RATE_WINDOW_MS = 60_000;
 const RATE_LIMIT = 90;
@@ -134,26 +133,52 @@ const server = http.createServer(async (req, res) => {
         note: "Add only titles with confirmed distribution and streaming rights." });
     }
     if (req.method === "POST" && url.pathname === "/api/v1/queue") {
+      const user = await requireNovaUser(req);
       const body = await readBody(req);
       if (typeof body.gameId !== "string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(body.gameId)) {
         return send(res, 400, { error: "A valid gameId is required." });
       }
-      const id = randomUUID();
-      const entry = { id, gameId: body.gameId, createdAt: new Date().toISOString(), state: "waiting" };
-      waiting.push(entry);
-      return send(res, 202, { ...entry, position: waiting.length, message: "Queue prototype only; no GPU host is attached." });
+      // The prototype queue is authenticated, persistent, and scoped to the NOVA UID.
+      // It is not a game session: no GPU worker or streaming host is attached.
+      const userWaiting = await db.collection("queueRequests")
+        .where("uid", "==", user.uid).where("state", "==", "waiting").limit(3).get();
+      if (userWaiting.size >= 3) {
+        return send(res, 429, { error: "You already have the maximum number of waiting requests." });
+      }
+      const ref = db.collection("queueRequests").doc();
+      const entry = {
+        id: ref.id, uid: user.uid, gameId: body.gameId,
+        createdAt: FieldValue.serverTimestamp(), state: "waiting",
+        expiresAt: Date.now() + 6 * 60 * 60 * 1000
+      };
+      await ref.create(entry);
+      return send(res, 202, {
+        id: ref.id, gameId: body.gameId, state: "waiting",
+        message: "Request saved. Cloud streaming is not available because no GPU host is attached."
+      });
     }
     if (req.method === "GET" && url.pathname.startsWith("/api/v1/queue/")) {
+      const user = await requireNovaUser(req);
       const id = url.pathname.split("/").pop();
-      const entry = waiting.find(item => item.id === id);
-      return entry ? send(res, 200, entry) : send(res, 404, { error: "Queue entry not found." });
+      if (!/^[A-Za-z0-9]{20}$/.test(id)) return send(res, 404, { error: "Queue entry not found." });
+      const snap = await db.collection("queueRequests").doc(id).get();
+      if (!snap.exists || snap.get("uid") !== user.uid) {
+        return send(res, 404, { error: "Queue entry not found." });
+      }
+      const data = snap.data();
+      return send(res, 200, {
+        id: snap.id, gameId: data.gameId, state: data.state,
+        createdAt: data.createdAt?.toDate?.()?.toISOString() ?? null,
+        message: "Queue tracking only; no GPU host is attached."
+      });
     }
     if (req.method === "GET" && url.pathname === "/api/v1/admin/overview") {
       const token = process.env.NOVA_ADMIN_TOKEN;
       if (!token || req.headers.authorization !== `Bearer ${token}`) {
         return send(res, 401, { error: "Unauthorized" });
       }
-      return send(res, 200, { waiting: waiting.length, activeSessions: sessions.size, gpuWorkers: 0, streamingReady: false });
+      const waitingCount = await db.collection("queueRequests").where("state", "==", "waiting").count().get();
+      return send(res, 200, { waiting: waitingCount.data().count, activeSessions: sessions.size, gpuWorkers: 0, streamingReady: false });
     }
     if (req.method === "POST" && url.pathname === "/api/v1/auth/steam/start") {
       const user = await requireNovaUser(req);
