@@ -56,6 +56,6 @@ for permission in permissions:
     permission_name = permission.split('"')[1]
     if permission_name not in manifest_text:
         close = manifest_text.find(">", manifest_text.find("<manifest"))
-        manifest_text = manifest_text[:close + 1] + "\\n" + permission + manifest_text[close + 1:]
+        manifest_text = manifest_text[:close + 1] + "\n" + permission + manifest_text[close + 1:]
 manifest.write_text(manifest_text, encoding="utf-8")
 print("Bluetooth permissions configured.")
