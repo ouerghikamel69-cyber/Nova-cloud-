@@ -19,6 +19,10 @@ jobs:
           channel: stable
       - name: Generate Android platform
         run: flutter create --platforms=android --org com.nova --project-name games .
+      - name: Install NOVA native Android bridge
+        run: |
+          mkdir -p android/app/src/main/kotlin/com/nova/games
+          cp native/android/MainActivity.kt android/app/src/main/kotlin/com/nova/games/MainActivity.kt
       - name: Build release APK
         run: flutter build apk --release
       - uses: actions/upload-artifact@v4
