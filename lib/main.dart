@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'firebase_bootstrap.dart';
 import 'widgets/nova_auth_panel.dart';
 import 'widgets/nova_controller_panel.dart';
@@ -28,17 +29,18 @@ class GameEntry {
   final String name, genre, platform, store, url;
   final bool free;
   final String? packageName;
-  const GameEntry(this.name,this.genre,this.platform,this.store,this.url,{this.free=false,this.packageName});
+  final String? steamAppId;
+  const GameEntry(this.name,this.genre,this.platform,this.store,this.url,{this.free=false,this.packageName,this.steamAppId});
 }
 const games = <GameEntry>[
-  GameEntry('Counter-Strike 2','FPS تنافسي','PC','Steam','https://store.steampowered.com/app/730/CounterStrike_2/',free:true),
-  GameEntry('Dota 2','MOBA','PC','Steam','https://store.steampowered.com/app/570/Dota_2/',free:true),
-  GameEntry('Apex Legends','Battle Royale','PC / Console','Steam','https://store.steampowered.com/app/1172470/Apex_Legends/',free:true),
-  GameEntry('Team Fortress 2','FPS','PC','Steam','https://store.steampowered.com/app/440/Team_Fortress_2/',free:true),
-  GameEntry('Warframe','Action RPG','PC / Console','Steam','https://store.steampowered.com/app/230410/Warframe/',free:true),
-  GameEntry('THE FINALS','FPS','PC / Console','Steam','https://store.steampowered.com/app/2073850/THE_FINALS/',free:true),
-  GameEntry('PUBG: BATTLEGROUNDS','Battle Royale','PC / Console','Steam','https://store.steampowered.com/app/578080/PUBG_BATTLEGROUNDS/',free:true),
-  GameEntry('Marvel Rivals','Hero Shooter','PC / Console','Steam','https://store.steampowered.com/app/2767030/Marvel_Rivals/',free:true),
+  GameEntry('Counter-Strike 2','FPS تنافسي','PC','Steam','https://store.steampowered.com/app/730/CounterStrike_2/',free:true,steamAppId: '730'),
+  GameEntry('Dota 2','MOBA','PC','Steam','https://store.steampowered.com/app/570/Dota_2/',free:true,steamAppId: '570'),
+  GameEntry('Apex Legends','Battle Royale','PC / Console','Steam','https://store.steampowered.com/app/1172470/Apex_Legends/',free:true,steamAppId: '1172470'),
+  GameEntry('Team Fortress 2','FPS','PC','Steam','https://store.steampowered.com/app/440/Team_Fortress_2/',free:true,steamAppId: '440'),
+  GameEntry('Warframe','Action RPG','PC / Console','Steam','https://store.steampowered.com/app/230410/Warframe/',free:true,steamAppId: '230410'),
+  GameEntry('THE FINALS','FPS','PC / Console','Steam','https://store.steampowered.com/app/2073850/THE_FINALS/',free:true,steamAppId: '2073850'),
+  GameEntry('PUBG: BATTLEGROUNDS','Battle Royale','PC / Console','Steam','https://store.steampowered.com/app/578080/PUBG_BATTLEGROUNDS/',free:true,steamAppId: '578080'),
+  GameEntry('Marvel Rivals','Hero Shooter','PC / Console','Steam','https://store.steampowered.com/app/2767030/Marvel_Rivals/',free:true,steamAppId: '2767030'),
   GameEntry('VALORANT','تصويب تكتيكي','PC','Riot Games','https://playvalorant.com/',free:true),
   GameEntry('League of Legends','MOBA','PC','Riot Games','https://www.leagueoflegends.com/',free:true),
   GameEntry('Fortnite','Battle Royale','PC / Console / Mobile','Epic Games','https://store.epicgames.com/en-US/p/fortnite',free:true),
@@ -48,13 +50,13 @@ const games = <GameEntry>[
   GameEntry('Fall Guys','Party','PC / Console','Epic Games','https://store.epicgames.com/en-US/p/fall-guys',free:true),
   GameEntry('The Sims 4','محاكاة','PC / Console','EA app','https://www.ea.com/games/the-sims/the-sims-4',free:true),
   GameEntry('Brawlhalla','قتال','PC / Console / Mobile','Ubisoft','https://www.brawlhalla.com/',free:true),
-  GameEntry('Call of Duty: Warzone','Battle Royale','PC / Console','Steam','https://store.steampowered.com/app/1962663/Call_of_Duty_Warzone/',free:true),
+  GameEntry('Call of Duty: Warzone','Battle Royale','PC / Console','Steam','https://store.steampowered.com/app/1962663/Call_of_Duty_Warzone/',free:true,steamAppId: '1962663'),
   GameEntry('Minecraft','Sandbox','PC / Console / Mobile','Minecraft','https://www.minecraft.net/'),
   GameEntry('Roblox','منصة ألعاب','PC / Mobile / Console','Roblox','https://www.roblox.com/download',free:true),
-  GameEntry('Grand Theft Auto V Enhanced','عالم مفتوح','PC / Console','Steam','https://store.steampowered.com/app/3240220/Grand_Theft_Auto_V_Enhanced/'),
-  GameEntry('Grand Theft Auto V Legacy','عالم مفتوح','PC / Console','Steam','https://store.steampowered.com/app/271590/Grand_Theft_Auto_V_Legacy/'),
-  GameEntry('Red Dead Redemption 2','عالم مفتوح','PC / Console','Steam','https://store.steampowered.com/app/1174180/Red_Dead_Redemption_2/'),
-  GameEntry('Red Dead Redemption','أكشن ومغامرة','PC / Console','Steam','https://store.steampowered.com/app/2668510/Red_Dead_Redemption/'),
+  GameEntry('Grand Theft Auto V Enhanced','عالم مفتوح','PC / Console','Steam','https://store.steampowered.com/app/3240220/Grand_Theft_Auto_V_Enhanced/',steamAppId: '3240220'),
+  GameEntry('Grand Theft Auto V Legacy','عالم مفتوح','PC / Console','Steam','https://store.steampowered.com/app/271590/Grand_Theft_Auto_V_Legacy/',steamAppId: '271590'),
+  GameEntry('Red Dead Redemption 2','عالم مفتوح','PC / Console','Steam','https://store.steampowered.com/app/1174180/Red_Dead_Redemption_2/',steamAppId: '1174180'),
+  GameEntry('Red Dead Redemption','أكشن ومغامرة','PC / Console','Steam','https://store.steampowered.com/app/2668510/Red_Dead_Redemption/',steamAppId: '2668510'),
 
   GameEntry('PUBG Mobile','Battle Royale','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.tencent.ig',free:true,packageName: 'com.tencent.ig'),
   GameEntry('Call of Duty: Mobile','FPS / Battle Royale','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.activision.callofduty.shooter',free:true,packageName: 'com.activision.callofduty.shooter'),
@@ -282,17 +284,33 @@ class _NovaHomeState extends State<NovaHome> {
   );
 
   Future<void> _playGame(GameEntry game) async {
-    if (game.packageName != null) {
+    // Android: launch an installed native game package locally.
+    if (game.packageName != null && !kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       final launched = await NovaEngine.launchOfficialApp(game.packageName!);
       if (launched) return;
     }
+    // Windows: delegate local Steam game launch to the installed Steam client.
+    if (game.steamAppId != null && !kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
+      final launched = await launchUrl(
+        Uri.parse('steam://run/${game.steamAppId}'),
+        mode: LaunchMode.externalApplication,
+      );
+      if (launched) return;
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('تعذر فتح Steam. ثبّت عميل Steam وسجّل الدخول ثم أعد المحاولة.'),
+        ));
+      }
+      return;
+    }
     await openLink(game.url);
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(game.packageName == null
-          ? 'تم فتح المصدر الرسمي. تشغيل هذه النسخة يحتاج المنصة أو خادم بث متوافق.'
-          : 'لم يتم العثور على اللعبة المثبتة؛ فُتحت صفحة المصدر الرسمي.'),
-      ));
+      final message = game.packageName != null
+        ? 'اللعبة غير مثبتة على هذا الجهاز؛ فُتحت صفحة المصدر الرسمي.'
+        : game.steamAppId != null
+          ? 'تشغيل Steam المحلي متاح على Windows عند تثبيت عميل Steam.'
+          : 'فُتح المصدر الرسمي. التشغيل المحلي المباشر لهذه المنصة غير مفعّل بعد.';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
     }
   }
 
