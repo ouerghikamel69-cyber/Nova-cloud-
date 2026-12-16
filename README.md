@@ -24,3 +24,11 @@ Never store passwords, card numbers, CVV values, private keys, or Firebase servi
 The NOVA Smart Engine's native Android device inspection and display policy remain Android-only. Other platforms use safe cross-platform app behavior. Game compatibility, rendering controls, frame generation, and ray tracing depend on the actual game runtime and hardware; the app does not claim universal support.
 
 Official storefronts open in the device's default browser so the same navigation is available across platforms.
+
+
+## NOVA Cloud Gaming application
+- Android application ID: `com.nova.cloud`.
+- Firebase project: `nova-super-app-39f7f` (client configuration only; Firebase Auth and Firestore still require explicit setup and security rules).
+- Android, Windows, web, Linux, macOS and iOS build jobs are defined in `.github/workflows/build-release.yml`.
+- Account Hub currently opens official Steam, Epic and PlayStation sign-in pages; it does not yet perform OAuth linking or import libraries.
+- The cloud API remains a control-plane prototype. It does not provide GPU game streaming or a live game catalog.
