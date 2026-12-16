@@ -18,6 +18,11 @@ const RATE_LIMIT = 90;
 function rateLimit(req) {
   const key = req.socket.remoteAddress || "unknown";
   const now = Date.now();
+  if (requestWindows.size > 10_000) {
+    for (const [ip, entry] of requestWindows) {
+      if (now - entry.startedAt >= RATE_WINDOW_MS) requestWindows.delete(ip);
+    }
+  }
   const current = requestWindows.get(key);
   if (!current || now - current.startedAt >= RATE_WINDOW_MS) {
     requestWindows.set(key, { startedAt: now, count: 1 });
