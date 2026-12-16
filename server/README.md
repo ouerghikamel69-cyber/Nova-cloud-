@@ -1,36 +1,32 @@
 # WERGHI DEVELOLOPPER — NOVA CLOUD API
 
-This repository contains the first control-plane API scaffold for NOVA CLOUD.
+NOVA Cloud API includes a server-verified Steam OpenID linking flow. It is not yet deployed or configured for production.
 
-## Current scope
+## Routes
 - `GET /health` — health check.
-- `GET /api/v1/config` — brand, region, unlimited-session policy, 1080p and 45 FPS target.
-- `GET /api/v1/catalog` — intentionally empty until NOVA has licensed exclusive titles.
-- `POST /api/v1/queue` — prototype queue entry.
-- `GET /api/v1/queue/:id` — prototype queue status.
-- `GET /api/v1/admin/overview` — protected overview using `NOVA_ADMIN_TOKEN`.
+- `POST /api/v1/auth/steam/start` — requires a verified Firebase ID token; creates one-time state and returns the official Steam OpenID URL.
+- `GET /api/v1/auth/steam/callback` — validates the OpenID response directly with Steam, checks one-time state, prevents duplicate Steam ownership, and stores the link against the NOVA Firebase UID.
+- `GET /api/v1/auth/steam/status` — authenticated link status.
+- `POST /api/v1/auth/steam/unlink` — authenticated unlink.
+- Existing cloud queue endpoints are not included in this auth-focused server revision.
 
-## Run locally
-From `server/`:
+## Required server environment
+Set these values in the hosting provider's secret/environment settings; never commit them:
+- `FIREBASE_SERVICE_ACCOUNT_JSON`: the Firebase service-account JSON for project `nova-super-app-39f7f`. Use a dedicated least-privilege service account where possible.
+- `NOVA_PUBLIC_URL`: exact public HTTPS origin of this API, e.g. `https://your-service.example` (no trailing slash).
+- `CORS_ORIGIN`: exact web app origin if browser builds call this API. Native Android/Windows clients do not need browser CORS.
+- `NOVA_API_BASE_URL` is a Flutter build-time define, not a server secret. Build with `--dart-define=NOVA_API_BASE_URL=https://your-service.example`.
 
-```sh
-npm start
-```
+After the API is deployed, copy its HTTPS origin into `NOVA_PUBLIC_URL`, save the environment settings, and redeploy. The callback URL is `/api/v1/auth/steam/callback`. No Steam client secret is needed for Steam OpenID.
 
-The API listens on port 8080 by default.
+## Firebase
+The server uses Firebase Admin SDK to verify NOVA ID tokens and write provider-link records. The client cannot write `platformConnections` or `platformIdentities` through Firestore rules; Admin SDK writes bypass client rules. Keep service-account credentials server-side only.
 
-## Important production requirements
-This is a control-plane prototype, not a live game-streaming server. The queue and session state are in memory and reset when the process restarts. Before public launch, implement:
-1. PostgreSQL for accounts, entitlements, catalog and durable session records.
-2. Redis or an equivalent queue for concurrency and waiting-room state.
-3. Secure authentication, parental/age-appropriate account controls, rate limiting, audit logs and secret rotation.
-4. A GPU worker fleet and session orchestrator, plus a licensed game installation/launch pipeline.
-5. Low-latency video/audio streaming and input relay (for example WebRTC with TURN where required).
-6. Monitoring, abuse controls, backups, regional capacity and an incident process.
+## Important limits
+- This confirms Steam account identity only. It does not import the full Steam library or grant game entitlements. A separate permitted Steam Web API integration and Steam API key would be needed for public library metadata.
+- Epic Games and PlayStation Network are not implemented here. They require their own approved OAuth/API credentials and provider-specific policy review.
+- Never collect provider passwords in NOVA.
+- The existing Render blueprint uses a paid Starter service. Review billing and obtain owner approval before deploying. This repository change does not deploy or start a paid service.
 
-A regular web host can run the API but cannot replace GPU game-hosting machines. The NOVA target is 1920x1080 at up to 45 FPS; actual output depends on the game, encoder, network and GPU capacity. Unlimited session duration means no fixed timer cutoff, not guaranteed capacity: a fair waiting queue is required during peak demand.
-
-Only add games for which WERGHI DEVELOLOPPER has the required distribution and streaming rights. Do not package third-party game files in this server.
-
-## Deployment
-`render.yaml` is an optional deployment blueprint for the API control plane. It does not provision GPU workers or a game-streaming fleet. Deploying any hosted service may incur charges; review the provider's plan and billing before enabling it.
+## Local run
+From `server/` run `npm install` then `npm start`. A valid Firebase service-account JSON and HTTPS public callback are required for the linking flow; local HTTP is not accepted for the public callback.
