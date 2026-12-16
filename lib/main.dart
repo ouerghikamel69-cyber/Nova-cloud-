@@ -42,6 +42,10 @@ const games = <GameEntry>[
   GameEntry('Call of Duty: Warzone','Battle Royale','PC / Console','Steam','https://store.steampowered.com/app/1962663/Call_of_Duty_Warzone/',free:true),
   GameEntry('Minecraft','Sandbox','PC / Console / Mobile','Minecraft','https://www.minecraft.net/'),
   GameEntry('Roblox','منصة ألعاب','PC / Mobile / Console','Roblox','https://www.roblox.com/download',free:true),
+  GameEntry('Grand Theft Auto V Enhanced','عالم مفتوح','PC / Console','Steam','https://store.steampowered.com/app/3240220/Grand_Theft_Auto_V_Enhanced/'),
+  GameEntry('Grand Theft Auto V Legacy','عالم مفتوح','PC / Console','Steam','https://store.steampowered.com/app/271590/Grand_Theft_Auto_V_Legacy/'),
+  GameEntry('Red Dead Redemption 2','عالم مفتوح','PC / Console','Steam','https://store.steampowered.com/app/1174180/Red_Dead_Redemption_2/'),
+  GameEntry('Red Dead Redemption','أكشن ومغامرة','PC / Console','Steam','https://store.steampowered.com/app/2668510/Red_Dead_Redemption/'),
 ];
 
 class NovaHome extends StatefulWidget {
@@ -146,7 +150,7 @@ class _NovaHomeState extends State<NovaHome> {
   Widget _booster() => ListView(padding: const EdgeInsets.all(16), children: [
     const Text('NOVA GAME BOOSTER', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
     const SizedBox(height: 8),
-    const Text('اختر ملفاً ثم عدّل المؤثرات. هذه الإعدادات حالياً تحفظ اختيارك داخل واجهة NOVA فقط؛ تطبيقها تلقائياً داخل الألعاب يحتاج محرك تشغيل وتكاملاً خاصاً بكل نظام ولعبة.'),
+    const Text('اختر ملفاً وعدّل المؤثرات. جسر Android الأصلي يقرأ قدرات الجهاز ويضبط نافذة NOVA؛ أما إعدادات الرسوم داخل الألعاب فتحتاج دعماً خاصاً بكل محرك أو طبقة توافق.'),
     const SizedBox(height: 14),
     Wrap(spacing: 8, runSpacing: 8, children: [
       ChoiceChip(label: const Text('مجاني • 1080p / 45 FPS'), selected: qualityProfile == 'الخدمة المجانية', onSelected: (_) => setState(() { qualityProfile = 'الخدمة المجانية'; renderScale = 1; fpsTarget = 45; motionBlur = 0; rayTracing = 0; shadowQuality = 1; })),
