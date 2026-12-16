@@ -2,7 +2,7 @@ import http from "node:http";
 import { randomBytes, randomUUID } from "node:crypto";
 import { initializeApp, cert, getApps } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
-import { FieldValue, getFirestore } from "firebase-admin/firestore";
+import { FieldValue, Timestamp, getFirestore } from "firebase-admin/firestore";
 
 const PORT = Number(process.env.PORT || 8080);
 const PUBLIC_URL = (process.env.NOVA_PUBLIC_URL || "").replace(/\/$/, "");
@@ -149,7 +149,7 @@ const server = http.createServer(async (req, res) => {
       const entry = {
         id: ref.id, uid: user.uid, gameId: body.gameId,
         createdAt: FieldValue.serverTimestamp(), state: "waiting",
-        expiresAt: Date.now() + 6 * 60 * 60 * 1000
+        expiresAt: Timestamp.fromMillis(Date.now() + 6 * 60 * 60 * 1000)
       };
       await ref.create(entry);
       return send(res, 202, {
