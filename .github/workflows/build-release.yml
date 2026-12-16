@@ -38,6 +38,11 @@ jobs:
       - name: Analyze
         run: flutter analyze
       - name: Build APK
+        env:
+          NOVA_KEYSTORE_PATH: android/app/nova-release.keystore
+          NOVA_KEYSTORE_PASSWORD: ${{ secrets.NOVA_ANDROID_KEYSTORE_PASSWORD }}
+          NOVA_KEY_ALIAS: ${{ secrets.NOVA_ANDROID_KEY_ALIAS }}
+          NOVA_KEY_PASSWORD: ${{ secrets.NOVA_ANDROID_KEY_PASSWORD }}
         run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
