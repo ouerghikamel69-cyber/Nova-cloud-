@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 /// Native bridge for device capabilities and NOVA-owned app-window settings.
 /// Native device tuning is Android-only; other platforms use safe app defaults.
 class NovaEngine {
-  static const _channel = MethodChannel('com.nova.games/engine');
+  static const _channel = MethodChannel('com.nova.cloud/engine');
 
   static bool get _isAndroid =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
