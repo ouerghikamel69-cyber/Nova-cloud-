@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
+import 'firebase_bootstrap.dart';
+import 'widgets/nova_auth_panel.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'engine/nova_engine.dart';
 import 'engine/nova_smart_engine.dart';
 import 'stores/store_web_view.dart';
 
-void main() => runApp(const NovaGamesApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await NovaFirebaseBootstrap.initialize();
+  runApp(const NovaGamesApp());
+}
 const bg = Color(0xFF080B14), panel = Color(0xFF141B2B), violet = Color(0xFF8B5CF6), cyan = Color(0xFF22D3EE);
 
 class NovaGamesApp extends StatelessWidget {
@@ -262,43 +268,7 @@ class _NovaHomeState extends State<NovaHome> {
     Expanded(child: StoreWebView(key: ValueKey(storeUrl), url: storeUrl)),
   ]);
 
-  Widget _accounts() => ListView(padding: const EdgeInsets.all(16), children: [
-    const Text('NOVA ACCOUNT HUB', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
-    const SizedBox(height: 8),
-    const Text('اربط منصاتك من خلال صفحاتها الرسمية. لا تدخل كلمة المرور داخل NOVA ولا تشاركها معنا.'),
-    const SizedBox(height: 14),
-    _accountCard('Steam', 'تسجيل الدخول الرسمي وSteam Community', Icons.sports_esports,
-      'https://steamcommunity.com/login/home/'),
-    _accountCard('Epic Games', 'تسجيل الدخول وإدارة حساب Epic', Icons.videogame_asset,
-      'https://www.epicgames.com/id/login'),
-    _accountCard('PlayStation Network', 'تسجيل الدخول وإدارة حساب PlayStation', Icons.gamepad,
-      'https://www.playstation.com/en-us/playstation-network/'),
-    const SizedBox(height: 12),
-    Card(color: panel, child: const Padding(padding: EdgeInsets.all(16), child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('حالة التكامل', style: TextStyle(color: cyan, fontWeight: FontWeight.bold)),
-        SizedBox(height: 8),
-        Text('لم يتم ربط أي حساب تلقائياً بعد. الأزرار تفتح صفحات المنصات الرسمية فقط.'),
-        SizedBox(height: 8),
-        Text('لإظهار مكتبتك داخل NOVA بأمان، يلزم خادم OAuth موثوق. Steam يحتاج تحقق OpenID من الخادم، وEpic يحتاج OAuth Client ID وRedirect URI مسجلين، أما PlayStation فيتطلب صلاحيات/اعتماداً مناسباً من Sony. لا يمكن إتمام الربط الحقيقي من تطبيق الهاتف وحده أو بتخزين كلمات المرور.',
-          style: TextStyle(color: Colors.orangeAccent, fontSize: 12)),
-      ],
-    ))),
-    const SizedBox(height: 8),
-    const Text('بعد تجهيز خادم الربط ومفاتيح المطور الرسمية، يمكن إظهار حالة الاتصال ومزامنة بيانات المكتبة التي تسمح بها كل منصة.',
-      style: TextStyle(color: Colors.white60, fontSize: 12)),
-  ]);
-
-  Widget _accountCard(String name, String description, IconData icon, String url) => Card(
-    color: panel, child: ListTile(
-      leading: CircleAvatar(backgroundColor: violet.withOpacity(.2), child: Icon(icon, color: cyan)),
-      title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
-      subtitle: Text(description + '\\nالحالة: غير مربوط'),
-      isThreeLine: true,
-      trailing: const Icon(Icons.open_in_new, color: cyan),
-      onTap: () => openLink(url),
-    ),
-  );
+  Widget _accounts() => const NovaAuthPanel();
 
   Widget _sliderSetting(String title, double value, double min, double max, ValueChanged<double> onChanged, String trailing) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 7),
