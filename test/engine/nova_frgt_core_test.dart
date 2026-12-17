@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nova_cloud/engine/nova_frgt_backend.dart';
+import 'package:nova_cloud/engine/nova_frgt_contracts.dart';
 import 'package:nova_cloud/engine/nova_frgt_core.dart';
 import 'package:nova_cloud/engine/nova_frgt_engine.dart';
 
@@ -27,7 +28,7 @@ void main() {
       expect(core.capabilities.externalGameCapture, isFalse);
     });
 
-    test('blocks processing when FRGT is disabled', () {
+    test('blocks processing with a stable disabled error code', () {
       final core = NovaFrgtCore()..setEnabled(false);
       final frame = Uint8List(4);
       expect(
@@ -37,7 +38,11 @@ void main() {
           width: 1,
           height: 1,
         ),
-        throwsStateError,
+        throwsA(isA<NovaFrgtException>().having(
+          (error) => error.code,
+          'code',
+          NovaFrgtErrorCode.disabled,
+        )),
       );
     });
 
@@ -51,7 +56,11 @@ void main() {
           currentFrame: Uint8List(0),
           maxPixels: NovaFrgtCore.maxFramePixels,
         ),
-        throwsArgumentError,
+        throwsA(isA<NovaFrgtException>().having(
+          (error) => error.code,
+          'code',
+          NovaFrgtErrorCode.frameTooLarge,
+        )),
       );
     });
 
