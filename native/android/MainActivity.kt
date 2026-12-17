@@ -96,7 +96,7 @@ class MainActivity : FlutterActivity() {
                 mapOf("name" to (device.name ?: "Bluetooth device"), "type" to "paired")
             } ?: emptyList()
         } catch (_: SecurityException) { emptyList() }
-        val connected = InputDevice.getDeviceIds().mapNotNull { id ->
+        val connected = InputDevice.getDeviceIds().asIterable().mapNotNull { id ->
             val input = InputDevice.getDevice(id) ?: return@mapNotNull null
             val isGamepad = (input.sources and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||
                 (input.sources and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
