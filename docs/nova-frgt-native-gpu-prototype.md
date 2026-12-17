@@ -52,3 +52,28 @@ into third-party processes, bypass anti-cheat, or silently capture other apps.
 External-game support requires explicit supported APIs and OS permissions.
 Shader compilation validation proves shader syntax/SPIR-V generation only; it
 does not prove runtime execution or performance.
+
+
+## Frame-generation quality pass
+
+The CPU reference path now performs block matching in both temporal directions.
+Each block exposes a normalized confidence score derived from forward/backward
+motion consistency and the photometric matching error. Ambiguous or occluded
+blocks fall back to an unwarped temporal blend instead of applying a low-quality
+motion vector. Equal-cost matches prefer the smallest displacement to avoid
+drifting on flat or repeated image regions.
+
+The Vulkan compute shader now accepts a per-pixel `vec4` motion field:
+`xy` is pixel displacement, `z` is confidence in the 0..1 range, and `w`
+is reserved. Pixels below the confidence threshold use a temporal blend.
+The native upload path must expand the CPU block confidence field into the
+per-pixel GPU buffer (or provide an equivalent GPU confidence estimator).
+
+The NOVA FRGT Lab reports average motion confidence and the number of blocks
+that used the conservative fallback. These diagnostics describe only the
+supplied NOVA-owned test frames; they are not external-game FPS or capture data.
+
+Validation remains pending in GitHub Actions for the latest commits. A passing
+Dart test suite and shader compilation check still do not establish real-time
+GPU performance. Native Vulkan/D3D12 resource management, synchronization,
+motion estimation, presentation, and hardware testing remain outstanding.
