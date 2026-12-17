@@ -1,38 +1,41 @@
 import 'dart:typed_data';
 
+import 'nova_frgt_backend.dart';
 import 'nova_frgt_engine.dart';
 
 /// Central entry point for all NOVA-owned graphics features.
-///
-/// Platform backends are registered only after they are implemented and
-/// validated. The CPU implementation remains a reference backend.
 class NovaFrgtCore {
   NovaFrgtCore({
-    NovaFrgtEngine engine = const NovaFrgtEngine(),
     NovaFrgtSecurityPolicy securityPolicy = const NovaFrgtSecurityPolicy(),
-  })  : _engine = engine,
-        securityPolicy = securityPolicy;
+    NovaFrgtPlatform platform = NovaFrgtPlatform.unknown,
+    NovaFrgtBackendRegistry? backendRegistry,
+  })  : securityPolicy = securityPolicy,
+        backendRegistry = backendRegistry ??
+            NovaFrgtBackendRegistry(platform: platform);
 
-  final NovaFrgtEngine _engine;
   final NovaFrgtSecurityPolicy securityPolicy;
+  final NovaFrgtBackendRegistry backendRegistry;
   final NovaFrgtMetrics metrics = NovaFrgtMetrics();
 
   static const int maxFramePixels = 16 * 1024 * 1024;
   bool _enabled = true;
 
   bool get enabled => _enabled;
-  String get activeBackend => 'NOVA_CPU_BLOCK_MATCHING_REFERENCE';
+  String get activeBackend => backendRegistry.activeBackend.id;
 
-  /// Truthful capability report. A feature is enabled only when a working
-  /// backend has actually been registered and validated.
-  NovaFrgtCapabilities get capabilities => const NovaFrgtCapabilities(
-        frameInterpolation: true,
-        gpuAcceleration: false,
-        rayTracing: false,
-        graphicsQualityPipeline: false,
-        externalGameCapture: false,
-        supportedPlatforms: <String>['Dart CPU reference'],
-      );
+  /// A capability is true only when the selected backend reports it.
+  NovaFrgtCapabilities get capabilities {
+    final backend = backendRegistry.activeBackend;
+    final caps = backend.capabilities;
+    return NovaFrgtCapabilities(
+      frameInterpolation: caps.frameInterpolation,
+      gpuAcceleration: caps.gpuAcceleration,
+      rayTracing: caps.rayTracing,
+      graphicsQualityPipeline: caps.graphicsQualityPipeline,
+      externalGameCapture: false,
+      supportedPlatforms: <String>[backendRegistry.platform.name, backend.id],
+    );
+  }
 
   void setEnabled(bool value) {
     _enabled = value;
@@ -56,9 +59,9 @@ class NovaFrgtCore {
       currentFrame: currentFrame,
       maxPixels: maxFramePixels,
     );
-    return _engine.generateMidpoint(
-      frameA: previousFrame,
-      frameB: currentFrame,
+    return backendRegistry.activeBackend.generateFrame(
+      previousFrame: previousFrame,
+      currentFrame: currentFrame,
       width: width,
       height: height,
       blockSize: blockSize,
