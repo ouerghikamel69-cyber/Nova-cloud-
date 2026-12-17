@@ -59,8 +59,8 @@ class _NovaControllerPanelState extends State<NovaControllerPanel>
     try {
       final data = jsonDecode(raw) as Map<String, dynamic>;
       setState(() {
-        _sensitivity = (data['sensitivity'] as num? ?? 1).toDouble().clamp(.25, 2.5);
-        _deadZone = (data['deadZone'] as num? ?? .12).toDouble().clamp(0, .4);
+        _sensitivity = (data['sensitivity'] as num? ?? 1).toDouble().clamp(.25, 2.5).toDouble();
+        _deadZone = (data['deadZone'] as num? ?? .12).toDouble().clamp(0, .4).toDouble();
         _invertX = data['invertX'] == true;
         _invertY = data['invertY'] == true;
         final saved = data['mapping'];
@@ -396,7 +396,7 @@ class _NovaControllerPanelState extends State<NovaControllerPanel>
           thumbColor: Colors.white, overlayColor: _cyan.withOpacity(.12),
           trackHeight: 3,
         ),
-        child: Slider(value: value.clamp(min, max), min: min, max: max,
+        child: Slider(value: value.clamp(min, max).toDouble(), min: min, max: max,
             onChanged: onChanged),
       ),
     ],
