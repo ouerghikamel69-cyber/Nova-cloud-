@@ -11,6 +11,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:http/http.dart' as http;
 import 'engine/nova_engine.dart';
 import 'engine/nova_frgt_engine.dart';
+import 'engine/nova_frgt_core.dart';
 import 'engine/nova_smart_engine.dart';
 import 'stores/store_web_view.dart';
 import 'social/nova_discord_hub.dart';
@@ -661,9 +662,11 @@ class _NovaHomeState extends State<NovaHome> {
   }
 
   static NovaFrgtResult _computeNovaFrgtMidpoint(Map<String, Object> args) {
-    return const NovaFrgtEngine().generateMidpoint(
-      frameA: args['frameA'] as Uint8List, frameB: args['frameB'] as Uint8List,
-      width: args['width'] as int, height: args['height'] as int,
+    return NovaFrgtCore().generateFrame(
+      previousFrame: args['frameA'] as Uint8List,
+      currentFrame: args['frameB'] as Uint8List,
+      width: args['width'] as int,
+      height: args['height'] as int,
     );
   }
   Future<void> _applyNativeEngine() async {
