@@ -1019,7 +1019,7 @@ class _NovaGameDetailsPageState extends State<NovaGameDetailsPage> {
         autoResolution: autoResolution, framePacing: true);
       await NovaSmartEngine.saveGameProfile(gameKey, policy);
       if (!mounted) return;
-      setState(() { saving = false; status = 'تم حفظ ملف اللعبة • \${policy['targetFps']} FPS • \${(policy['renderScale'] as num).toStringAsFixed(2)}x • \${policy['reason']}'; });
+      setState(() { saving = false; status = "تم حفظ ملف اللعبة • ${policy['targetFps']} FPS • ${(policy['renderScale'] as num).toStringAsFixed(2)}x • ${policy['reason']}"; });
     } catch (e) {
       if (mounted) setState(() { saving = false; status = 'تعذر الحفظ: $e'; });
     }
