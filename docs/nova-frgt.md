@@ -47,3 +47,8 @@ a correctness/reference path and is not expected to reach 4K/120 FPS.
 ## v0.4 source audit
 
 The uploaded CPU reference package was reviewed and its 36 Python unit tests passed in the available environment. See [NOVA FRGT v0.4 audit](nova-frgt-v0.4-audit.md) for the verified module inventory, stated CPU timings, integration boundaries and next milestones. The Python package remains a reference implementation; it is not represented as a GPU backend or as an integrated external-game feature.
+
+
+## Independent FPS metrics API
+
+`NovaFrgtMetrics` provides separate counters for native frames, generated frames and frames actually submitted for display. The renderer must call each recording method for its corresponding event; displayed FPS is not inferred by adding native and generated FPS. Generation processing time is recorded separately. Automated Dart tests cover the independent rates, monotonic timestamps and reset behavior. This is a metrics primitive, not yet a live game telemetry feed.
