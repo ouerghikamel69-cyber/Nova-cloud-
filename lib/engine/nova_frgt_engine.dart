@@ -47,27 +47,27 @@ class NovaFrgtEngine {
         var bestSad = 0x7fffffff;
 
         if (!isSceneCut) {
-        for (var dy = -searchRadius; dy <= searchRadius; dy++) {
-          for (var dx = -searchRadius; dx <= searchRadius; dx++) {
-            if (x0 + dx < 0 || y0 + dy < 0 ||
-                x1 + dx > width || y1 + dy > height) {
-              continue;
-            }
-            var sad = 0;
-            for (var y = y0; y < y1; y += 2) {
-              for (var x = x0; x < x1; x += 2) {
-                final a = _luma(frameA, width, x, y);
-                final b = _luma(frameB, width, x + dx, y + dy);
-                sad += (a - b).abs();
+          for (var dy = -searchRadius; dy <= searchRadius; dy++) {
+            for (var dx = -searchRadius; dx <= searchRadius; dx++) {
+              if (x0 + dx < 0 || y0 + dy < 0 ||
+                  x1 + dx > width || y1 + dy > height) {
+                continue;
+              }
+              var sad = 0;
+              for (var y = y0; y < y1; y += 2) {
+                for (var x = x0; x < x1; x += 2) {
+                  final a = _luma(frameA, width, x, y);
+                  final b = _luma(frameB, width, x + dx, y + dy);
+                  sad += (a - b).abs();
+                }
+              }
+              if (sad < bestSad) {
+                bestSad = sad;
+                bestDx = dx;
+                bestDy = dy;
               }
             }
-            if (sad < bestSad) {
-              bestSad = sad;
-              bestDx = dx;
-              bestDy = dy;
-            }
           }
-        }
         } else {
           bestSad = 0;
         }
