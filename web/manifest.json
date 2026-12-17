@@ -1,0 +1,9 @@
+{
+  "name": "NOVA CLOUD GAMING",
+  "short_name": "NOVA",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#080B14",
+  "theme_color": "#080B14",
+  "description": "NOVA CLOUD GAMING"
+}
