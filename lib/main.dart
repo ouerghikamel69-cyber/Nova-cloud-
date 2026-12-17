@@ -73,6 +73,10 @@ const games = <GameEntry>[
   GameEntry('Grand Theft Auto V Legacy','عالم مفتوح','PC / Console','Steam','https://store.steampowered.com/app/271590/Grand_Theft_Auto_V_Legacy/',steamAppId: '271590'),
   GameEntry('Red Dead Redemption 2','عالم مفتوح','PC / Console','Steam','https://store.steampowered.com/app/1174180/Red_Dead_Redemption_2/',steamAppId: '1174180'),
   GameEntry('Red Dead Redemption','أكشن ومغامرة','PC / Console','Steam','https://store.steampowered.com/app/2668510/Red_Dead_Redemption/',steamAppId: '2668510'),
+  GameEntry('Grand Theft Auto: San Andreas','عالم مفتوح / أكشن','PC','Steam','https://store.steampowered.com/app/12120/Grand_Theft_Auto_San_Andreas/',steamAppId: '12120'),
+  GameEntry('Max Payne','أكشن / تصويب','PC','Steam','https://store.steampowered.com/app/12140/Max_Payne/',steamAppId: '12140'),
+  GameEntry('Max Payne 2: The Fall of Max Payne','أكشن / تصويب','PC','Steam','https://store.steampowered.com/app/12150/Max_Payne_2_The_Fall_of_Max_Payne/',steamAppId: '12150'),
+  GameEntry('Max Payne 3','أكشن / تصويب','PC','Steam','https://store.steampowered.com/app/204100/Max_Payne_3/',steamAppId: '204100'),
 
   // Paid PC / console titles; artwork is fetched from official Steam product data.
   GameEntry('Hogwarts Legacy','Action RPG','PC / PlayStation / Xbox','Steam','https://store.steampowered.com/app/990080/Hogwarts_Legacy/',steamAppId: '990080'),
