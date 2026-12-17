@@ -135,6 +135,7 @@ class NovaFrgtEngine {
     var bestDx = 0;
     var bestDy = 0;
     var bestSad = 0x7fffffff;
+    var bestMotionMagnitude = 0x7fffffff;
     for (var dy = -searchRadius; dy <= searchRadius; dy++) {
       for (var dx = -searchRadius; dx <= searchRadius; dx++) {
         if (x0 + dx < 0 || y0 + dy < 0 ||
@@ -155,8 +156,11 @@ class NovaFrgtEngine {
           }
           if (!valid) break;
         }
-        if (valid && sad < bestSad) {
+        final motionMagnitude = dx.abs() + dy.abs();
+        if (valid && (sad < bestSad ||
+            (sad == bestSad && motionMagnitude < bestMotionMagnitude))) {
           bestSad = sad;
+          bestMotionMagnitude = motionMagnitude;
           bestDx = dx;
           bestDy = dy;
         }
