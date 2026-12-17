@@ -1,9 +1,11 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'firebase_bootstrap.dart';
 import 'widgets/nova_auth_panel.dart';
 import 'widgets/nova_controller_panel.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:http/http.dart' as http;
 import 'engine/nova_engine.dart';
 import 'engine/nova_smart_engine.dart';
 import 'stores/store_web_view.dart';
@@ -101,6 +103,109 @@ const games = <GameEntry>[
   GameEntry('Asphalt 8','Racing','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.gameloft.android.ANMP.GloftA8HM',free:true,packageName: 'com.gameloft.android.ANMP.GloftA8HM'),
   GameEntry('Call of Duty: Warzone Mobile','Battle Royale','Mobile','Activision','https://www.callofduty.com/warzonemobile'),
 ];
+
+
+class NovaGameMedia {
+  static final Map<String, Future<List<String>>> _cache = {};
+  static Future<List<String>> images(GameEntry game) {
+    final id = game.steamAppId;
+    if (id == null) return Future.value(const <String>[]);
+    return _cache.putIfAbsent(id, () => _fetch(id));
+  }
+  static Future<List<String>> _fetch(String id) async {
+    try {
+      final uri = Uri.https('store.steampowered.com', '/api/appdetails',
+          {'appids': id, 'l': 'english'});
+      final response = await http.get(uri).timeout(const Duration(seconds: 15));
+      if (response.statusCode != 200) return const [];
+      final root = jsonDecode(response.body) as Map<String, dynamic>;
+      final entry = root[id];
+      if (entry is! Map || entry['success'] != true || entry['data'] is! Map) {
+        return const [];
+      }
+      final data = entry['data'] as Map;
+      final urls = <String>[];
+      final header = data['header_image'];
+      if (header is String && header.startsWith('https://')) urls.add(header);
+      final shots = data['screenshots'];
+      if (shots is List) {
+        for (final shot in shots) {
+          if (shot is Map) {
+            final url = shot['path_full'];
+            if (url is String && url.startsWith('https://') && !urls.contains(url)) {
+              urls.add(url);
+            }
+          }
+        }
+      }
+      return urls;
+    } catch (_) {
+      return const [];
+    }
+  }
+}
+
+class NovaGameCover extends StatelessWidget {
+  final GameEntry game;
+  final double height;
+  const NovaGameCover({super.key, required this.game, required this.height});
+  Widget _fallback() => Container(
+    height: height, color: panel,
+    alignment: Alignment.center,
+    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+      const Icon(Icons.image_not_supported_outlined, size: 38, color: cyan),
+      const SizedBox(height: 8),
+      Padding(padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Text(game.name, textAlign: TextAlign.center,
+          style: const TextStyle(fontWeight: FontWeight.bold))),
+      const Text('الصورة الرسمية غير متاحة حالياً',
+        style: TextStyle(color: Colors.white54, fontSize: 11)),
+    ]),
+  );
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<String>>(
+    future: NovaGameMedia.images(game),
+    builder: (context, snapshot) {
+      final urls = snapshot.data ?? const <String>[];
+      if (urls.isEmpty) return _fallback();
+      return Image.network(urls.first, height: height, width: double.infinity,
+        fit: BoxFit.cover, errorBuilder: (_, __, ___) => _fallback());
+    },
+  );
+}
+
+class NovaGameGallery extends StatelessWidget {
+  final GameEntry game;
+  const NovaGameGallery({super.key, required this.game});
+  Widget _fallback() => Container(
+    height: 205, width: double.infinity, color: panel,
+    alignment: Alignment.center,
+    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+      const Icon(Icons.image_not_supported_outlined, size: 42, color: cyan),
+      const SizedBox(height: 8),
+      Text(game.name, style: const TextStyle(fontWeight: FontWeight.bold)),
+      const Text('لا تتوفر صور رسمية لهذا العنوان حالياً',
+        style: TextStyle(color: Colors.white54, fontSize: 11)),
+    ]),
+  );
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<String>>(
+    future: NovaGameMedia.images(game),
+    builder: (context, snapshot) {
+      final urls = snapshot.data ?? const <String>[];
+      if (urls.isEmpty) return _fallback();
+      return SizedBox(height: 205, child: PageView.builder(
+        itemCount: urls.length,
+        itemBuilder: (context, index) => ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: Image.network(urls[index], width: double.infinity,
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => _fallback()),
+        ),
+      ));
+    },
+  );
+}
 
 class NovaHome extends StatefulWidget {
   const NovaHome({super.key});
@@ -413,7 +518,7 @@ class _NovaHomeState extends State<NovaHome> {
 
   String _gameCoverUrl(GameEntry g) {
     if (g.steamAppId != null) return 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${g.steamAppId}/header.jpg';
-    return 'https://placehold.co/640x360/101827/22d3ee?text=${Uri.encodeComponent(g.name)}';
+    return '';
   }
 
   void _openGame(GameEntry g) => Navigator.push(context, MaterialPageRoute(
@@ -425,12 +530,7 @@ class _NovaHomeState extends State<NovaHome> {
     child: InkWell(onTap: () => _openGame(g), child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         SizedBox(height: 148, child: Stack(fit: StackFit.expand, children: [
-          Image.network(_gameCoverUrl(g), fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => Container(
-              decoration: const BoxDecoration(gradient: LinearGradient(
-                colors: [Color(0xFF21134B), Color(0xFF07516A)])),
-              alignment: Alignment.center,
-              child: const Icon(Icons.sports_esports, size: 54, color: cyan))),
+          NovaGameCover(game: g, height: 148),
           Positioned(top: 10, right: 10, child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(color: Colors.black.withOpacity(.72), borderRadius: BorderRadius.circular(30)),
@@ -490,10 +590,7 @@ class _NovaGameDetailsPageState extends State<NovaGameDetailsPage> {
   @override Widget build(BuildContext context) => Directionality(textDirection: TextDirection.rtl,
     child: Scaffold(appBar: AppBar(title: Text(widget.game.name)),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        ClipRRect(borderRadius: BorderRadius.circular(20), child: Image.network(widget.coverUrl,
-          height: 205, width: double.infinity, fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => Container(height: 205, color: panel,
-            child: const Icon(Icons.sports_esports, size: 70, color: cyan)))),
+        NovaGameGallery(game: widget.game),
         const SizedBox(height: 14),
         Text(widget.game.name, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
         Text('${widget.game.genre} • ${widget.game.platform} • ${widget.game.store}', style: const TextStyle(color: Colors.white70)),
