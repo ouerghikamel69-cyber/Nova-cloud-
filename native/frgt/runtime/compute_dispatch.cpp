@@ -6,7 +6,12 @@
 namespace nova::frgt {
 namespace {
 
+uint32_t groups_for(uint32_t extent) { return (extent + 7u) / 8u; }
+
 void validate(const ComputeDispatch& d, bool upscale) {
+  if (d.physical_device == VK_NULL_HANDLE) {
+    throw std::invalid_argument("NOVA FRGT physical device is required");
+  }
   if (d.command_buffer == VK_NULL_HANDLE ||
       d.pipeline == VK_NULL_HANDLE ||
       d.pipeline_layout == VK_NULL_HANDLE ||
@@ -22,9 +27,16 @@ void validate(const ComputeDispatch& d, bool upscale) {
   if (d.width > max_extent / scale || d.height > max_extent / scale) {
     throw std::invalid_argument("NOVA FRGT output extent overflows dispatch");
   }
+  VkPhysicalDeviceProperties properties{};
+  vkGetPhysicalDeviceProperties(d.physical_device, &properties);
+  const uint32_t groups_x = groups_for(d.width * scale);
+  const uint32_t groups_y = groups_for(d.height * scale);
+  if (groups_x > properties.limits.maxComputeWorkGroupCount[0] ||
+      groups_y > properties.limits.maxComputeWorkGroupCount[1]) {
+    throw std::invalid_argument(
+        "NOVA FRGT dispatch exceeds physical-device workgroup limits");
+  }
 }
-
-uint32_t groups_for(uint32_t extent) { return (extent + 7u) / 8u; }
 
 void record(const ComputeDispatch& d, bool upscale) {
   validate(d, upscale);
