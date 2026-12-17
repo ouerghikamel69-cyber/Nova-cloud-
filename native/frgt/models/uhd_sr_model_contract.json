@@ -1,11 +1,11 @@
 {
   "name": "NOVA FRGT UHD SR",
-  "version": 3,
-  "architecture": "2x residual CNN inference contract",
+  "version": 4,
+  "architecture": "7-feature residual CNN: Conv2d(7,16,3x3,ReLU) + Conv2d(16,3,1x1), 2x nearest residual over bilinear base",
   "status": "prototype_no_trained_model",
   "input": {
     "format": "RGBA8",
-    "color_space": "linear_srgb_required",
+    "color_space": "srgb_encoded_rgba8",
     "alpha": "preserve_or_set_opaque"
   },
   "output": {
@@ -30,14 +30,23 @@
     "conv2_weights": 48,
     "conv2_bias": 3,
     "total_float32_values": 1075,
-    "minimum_bytes": 4300
+    "minimum_bytes": 4300,
+    "serialization": "little_endian_float32",
+    "tensor_order": [
+      "conv1.weight[16,7,3,3]",
+      "conv1.bias[16]",
+      "conv2.weight[3,16,1,1]",
+      "conv2.bias[3]"
+    ]
   },
   "artifact": {
     "included": false,
     "sha256": null,
     "license": null,
     "training_dataset_provenance": null,
-    "validation_report": null
+    "validation_report": null,
+    "format": "raw_little_endian_float32",
+    "expected_bytes": 4300
   },
   "runtime_validation": [
     "require exact 2x output dimensions with checked integer arithmetic",
@@ -53,5 +62,14 @@
   },
   "trained_weights_included": false,
   "runtime_enabled": false,
-  "note": "This is an inference-kernel contract only. No trained weights or verified model artifact are included. A native Vulkan resource/pipeline/synchronization/submission path and image-quality benchmarks are still required before enabling AI UHD."
+  "note": "The training script and inference shader share an explicit 1075-parameter tensor layout. This is a trainable inference pipeline contract, not a trained model. No model weights are shipped. A validated artifact, Vulkan model upload/pipeline/dispatch/presentation integration, and quality benchmarks are required before runtime enablement.",
+  "training": {
+    "script": "train_uhd_sr.py",
+    "dataset": "paired_low_resolution_and_high_resolution_images",
+    "pair_rule": "same_filename_and_exact_2x_dimensions",
+    "loss": "L1",
+    "optimizer": "Adam",
+    "device": "CUDA_if_available_else_CPU",
+    "trained_artifact_committed": false
+  }
 }
