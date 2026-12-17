@@ -77,3 +77,42 @@ Validation remains pending in GitHub Actions for the latest commits. A passing
 Dart test suite and shader compilation check still do not establish real-time
 GPU performance. Native Vulkan/D3D12 resource management, synchronization,
 motion estimation, presentation, and hardware testing remain outstanding.
+
+
+## NOVA FRGT UHD super-resolution foundation
+
+`native/frgt/shaders/ai_uhd_upscale.comp` adds a 2x residual-CNN inference
+kernel for Vulkan compute. It uses a 3x3 feature neighborhood, 16 hidden
+channels, ReLU activation, and a bounded RGB residual over a bilinear baseline.
+Its weight layout is specified in
+`native/frgt/models/uhd_sr_model_contract.json`.
+
+Important: this repository does NOT yet contain trained weights. The shader is
+an inference kernel contract, not a trained AI model and not an enabled feature.
+The runtime must reject missing, malformed, untrusted, or incompatible weights.
+A model must be trained/licensed, evaluated against a held-out image set, and
+benchmarked on target GPUs before the AI capability can be enabled. The
+2x output path can turn 1920x1080 into 3840x2160 when the source and device
+budget permit; this is not a promise of real-time 4K performance.
+
+`lib/engine/nova_uhd_reconstruction.dart` provides a deterministic CPU 2x
+bilinear fallback for NOVA-owned RGBA buffers. It is explicitly marked
+`isAi=false` and must not be presented as AI upscaling.
+
+## Ray tracing shading pass
+
+The closest-hit shader now includes a prototype diffuse, specular, and rim
+lighting response. Its current normal is derived from barycentric hit
+coordinates as a visual placeholder, not from real mesh vertex normals.
+Production-quality ray tracing still requires real geometry/material buffers,
+BLAS/TLAS construction, shader binding table management, a Vulkan ray-tracing
+pipeline, synchronization, and a NOVA-owned scene renderer. The shader does
+not enable RT in third-party games.
+
+## Validation gates
+
+CI compiles the UHD compute shader to SPIR-V alongside the frame-generation
+and ray-tracing shader stages. Shader compilation is a syntax/build gate only.
+It does not prove trained-model quality, GPU dispatch, hardware ray tracing,
+frame pacing, or 4K throughput. GPU and AI capabilities remain false until
+native runtime integration and hardware tests pass.
