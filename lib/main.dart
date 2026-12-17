@@ -183,7 +183,7 @@ class _NovaHomeState extends State<NovaHome> {
 
   Widget _library() {
     final list = games.where((g) {
-      final match = filter == 'الكل' || (filter == 'مجانية' && g.free) || (filter == 'Open Source' && g.store == 'Open Source') ||
+      final match = filter == 'الكل' || (filter == 'مجانية' && g.free) || (filter == 'مدفوعة' && !g.free) || (filter == 'Open Source' && g.store == 'Open Source') ||
         (filter == 'PC' && g.platform.contains('PC')) ||
         (filter == 'جوال' && g.platform.contains('Mobile')) ||
         (filter == 'Console' && g.platform.contains('Console'));
@@ -195,7 +195,7 @@ class _NovaHomeState extends State<NovaHome> {
         decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: 'ابحث عن لعبة...', filled: true, fillColor: panel,
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none))),
       const SizedBox(height: 10),
-      Wrap(spacing: 8, children: ['الكل','مجانية','Open Source','PC','جوال','Console'].map((f) =>
+      Wrap(spacing: 8, children: ['الكل','مجانية','مدفوعة','Open Source','PC','جوال','Console'].map((f) =>
         ChoiceChip(label: Text(f), selected: filter == f, onSelected: (_) => setState(() => filter = f)).toWidget()).toList()),
       const SizedBox(height: 12),
       Text(list.length.toString() + ' لعبة في الكتالوج الحالي', style: const TextStyle(color: Colors.white60)),
@@ -358,35 +358,58 @@ class _NovaHomeState extends State<NovaHome> {
   );
 
   Future<void> _playGame(GameEntry game) async {
-    // Android: launch an installed native game package locally.
+    // Prepare and persist a per-game recommendation before attempting launch.
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('NOVA BOOSTER: يجهّز ملف ${game.name}...'),
+          duration: const Duration(seconds: 2)),
+      );
+    }
+    try {
+      final device = await NovaEngine.inspectDevice();
+      final policy = NovaSmartEngine.recommend(
+        device: device,
+        profile: (device['supported'] == true && ((device['ramGb'] as num?)?.toDouble() ?? 0) < 4)
+            ? 'جهاز ضعيف' : 'جهاز متوسط',
+        requestedFps: 60,
+        requestedScale: .85,
+        autoResolution: true,
+        framePacing: true,
+      );
+      await NovaSmartEngine.saveGameProfile(_gameProfileKey(game), policy);
+    } catch (_) {
+      // Launch remains available even if device inspection or profile storage fails.
+    }
+
+    // Launch only through installed/official clients; never bypass a purchase or DRM.
     if (game.packageName != null && !kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       final launched = await NovaEngine.launchOfficialApp(game.packageName!);
-      if (launched) return;
+      if (launched) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تم تجهيز ملف NOVA للعبة ${game.name}.')));
+        return;
+      }
     }
-    // Windows: delegate local Steam game launch to the installed Steam client.
     if (game.steamAppId != null && !kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
       final launched = await launchUrl(
         Uri.parse('steam://run/${game.steamAppId}'),
         mode: LaunchMode.externalApplication,
       );
       if (launched) return;
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('تعذر فتح Steam. ثبّت عميل Steam وسجّل الدخول ثم أعد المحاولة.'),
-        ));
-      }
-      return;
     }
     await openLink(game.url);
     if (mounted) {
       final message = game.packageName != null
-        ? 'اللعبة غير مثبتة على هذا الجهاز؛ فُتحت صفحة المصدر الرسمي.'
+        ? 'اللعبة غير مثبتة أو تعذر تشغيلها؛ فُتحت صفحة المصدر الرسمي.'
         : game.steamAppId != null
-          ? 'تشغيل Steam المحلي متاح على Windows عند تثبيت عميل Steam.'
-          : 'فُتح المصدر الرسمي. التشغيل المحلي المباشر لهذه المنصة غير مفعّل بعد.';
+          ? 'تعذر فتح عميل Steam؛ فُتحت صفحة اللعبة الرسمية.'
+          : 'تم تجهيز توصية Booster وفتح المصدر الرسمي. التشغيل المحلي لهذه المنصة غير متاح تلقائياً.';
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
     }
   }
+
+  String _gameProfileKey(GameEntry game) =>
+      game.name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_');
 
   String _gameCoverUrl(GameEntry g) {
     if (g.steamAppId != null) return 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${g.steamAppId}/header.jpg';
