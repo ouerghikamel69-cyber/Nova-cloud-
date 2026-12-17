@@ -8,9 +8,9 @@ ai_uhd_upscale.comp. This script does not provide a trained model by itself;
 the user must supply a licensed, representative paired dataset.
 """
 import argparse
-import math
 import struct
 from pathlib import Path
+import random
 
 import torch
 from PIL import Image
@@ -20,8 +20,9 @@ from torch.utils.data import Dataset, DataLoader
 
 
 class PairedImages(Dataset):
-    def __init__(self, lr_dir: Path, hr_dir: Path):
+    def __init__(self, lr_dir: Path, hr_dir: Path, patch_size: int):
         self.lr_dir, self.hr_dir = lr_dir, hr_dir
+        self.patch_size = patch_size
         self.files = sorted(p.name for p in lr_dir.iterdir()
                             if p.suffix.lower() in {".png", ".jpg", ".jpeg", ".bmp"}
                             and (hr_dir / p.name).is_file())
@@ -41,6 +42,12 @@ class PairedImages(Dataset):
         hr = hr.permute(2, 0, 1).float() / 255.0
         if hr.shape[-2:] != (lr.shape[-2] * 2, lr.shape[-1] * 2):
             raise ValueError(f"{name}: HR image must be exactly 2x LR")
+        if lr.shape[-2] < self.patch_size or lr.shape[-1] < self.patch_size:
+            raise ValueError(f"{name}: LR image is smaller than patch size {self.patch_size}")
+        top = random.randint(0, lr.shape[-2] - self.patch_size)
+        left = random.randint(0, lr.shape[-1] - self.patch_size)
+        lr = lr[:, top:top+self.patch_size, left:left+self.patch_size]
+        hr = hr[:, top*2:(top+self.patch_size)*2, left*2:(left+self.patch_size)*2]
         return lr, hr
 
 
@@ -90,14 +97,15 @@ def main():
     parser.add_argument("--output", type=Path, default=Path("nova_uhd_2x.f32"))
     parser.add_argument("--epochs", type=int, default=30)
     parser.add_argument("--batch-size", type=int, default=4)
+    parser.add_argument("--patch-size", type=int, default=64)
     parser.add_argument("--learning-rate", type=float, default=1e-3)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
-    if args.epochs < 1 or args.batch_size < 1 or args.learning_rate <= 0:
+    if args.epochs < 1 or args.batch_size < 1 or args.patch_size < 8 or args.learning_rate <= 0:
         parser.error("epochs, batch-size and learning-rate must be positive")
     torch.manual_seed(args.seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    dataset = PairedImages(args.lr_dir, args.hr_dir)
+    dataset = PairedImages(args.lr_dir, args.hr_dir, args.patch_size)
     loader = DataLoader(dataset, batch_size=args.batch_size, shuffle=True,
                         num_workers=0)
     model = NovaUHD2x().to(device)
