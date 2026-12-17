@@ -28,6 +28,10 @@ class NovaFrgtEngine {
     }
 
     final watch = Stopwatch()..start();
+    // Detect hard cuts before block matching. Motion vectors across unrelated
+    // scenes are meaningless, so a cut uses a clean temporal crossfade.
+    final sceneChangeScore = _sceneChangeScore(frameA, frameB, width, height);
+    final isSceneCut = sceneChangeScore >= 0.28;
     final vectors = <NovaFrgtMotionVector>[];
     final columns = (width + blockSize - 1) ~/ blockSize;
     final rows = (height + blockSize - 1) ~/ blockSize;
@@ -42,6 +46,7 @@ class NovaFrgtEngine {
         var bestDy = 0;
         var bestSad = 0x7fffffff;
 
+        if (!isSceneCut) {
         for (var dy = -searchRadius; dy <= searchRadius; dy++) {
           for (var dx = -searchRadius; dx <= searchRadius; dx++) {
             if (x0 + dx < 0 || y0 + dy < 0 ||
@@ -62,6 +67,9 @@ class NovaFrgtEngine {
               bestDy = dy;
             }
           }
+        }
+        } else {
+          bestSad = 0;
         }
         vectors.add(NovaFrgtMotionVector(
           x: x0, y: y0, width: x1 - x0, height: y1 - y0,
@@ -96,7 +104,24 @@ class NovaFrgtEngine {
       processingTime: watch.elapsed,
       generatedFrames: 1,
       backend: 'NOVA_CPU_BLOCK_MATCHING_REFERENCE',
+      sceneChangeScore: sceneChangeScore,
+      isSceneCut: isSceneCut,
     );
+  }
+
+  static double _sceneChangeScore(
+    Uint8List a, Uint8List b, int width, int height,
+  ) {
+    var total = 0;
+    var samples = 0;
+    // A 4-pixel grid keeps this diagnostic inexpensive on the CPU reference.
+    for (var y = 0; y < height; y += 4) {
+      for (var x = 0; x < width; x += 4) {
+        total += (_luma(a, width, x, y) - _luma(b, width, x, y)).abs();
+        samples++;
+      }
+    }
+    return samples == 0 ? 0 : total / (samples * 255.0);
   }
 
   static int _luma(Uint8List frame, int width, int x, int y) {
@@ -143,6 +168,8 @@ class NovaFrgtResult {
     required this.frame, required this.width, required this.height,
     required this.motionVectors, required this.processingTime,
     required this.generatedFrames, required this.backend,
+    this.sceneChangeScore = 0,
+    this.isSceneCut = false,
   });
   final Uint8List frame;
   final int width, height;
@@ -150,6 +177,10 @@ class NovaFrgtResult {
   final Duration processingTime;
   final int generatedFrames;
   final String backend;
+  /// Normalized sampled luminance difference between input frames (0..1).
+  final double sceneChangeScore;
+  /// True when interpolation fell back to a temporal crossfade for a hard cut.
+  final bool isSceneCut;
 }
 
 
