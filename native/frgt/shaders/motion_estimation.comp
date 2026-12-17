@@ -17,10 +17,16 @@ layout(set = 0, binding = 2, std430) writeonly buffer MotionField {
 const int SEARCH_RADIUS = 4;
 const int PATCH_RADIUS = 1;
 
-float luminanceAt(image2D frame, ivec2 p) {
-    ivec2 extent = imageSize(frame);
+float luminancePreviousAt(ivec2 p) {
+    ivec2 extent = imageSize(previousFrame);
     ivec2 q = clamp(p, ivec2(0), extent - ivec2(1));
-    return dot(imageLoad(frame, q).rgb, vec3(0.2126, 0.7152, 0.0722));
+    return dot(imageLoad(previousFrame, q).rgb, vec3(0.2126, 0.7152, 0.0722));
+}
+
+float luminanceCurrentAt(ivec2 p) {
+    ivec2 extent = imageSize(currentFrame);
+    ivec2 q = clamp(p, ivec2(0), extent - ivec2(1));
+    return dot(imageLoad(currentFrame, q).rgb, vec3(0.2126, 0.7152, 0.0722));
 }
 
 void main() {
@@ -30,6 +36,9 @@ void main() {
 
     ivec2 previousExtent = imageSize(previousFrame);
     uint index = uint(pixel.y) * uint(extent.x) + uint(pixel.x);
+    // The host must allocate one vec4 per output pixel. Guard undersized
+    // storage buffers so a bad descriptor cannot write out of bounds.
+    if (index >= uint(motion.length())) return;
     if (previousExtent.x <= 0 || previousExtent.y <= 0) {
         motion[index] = vec4(0.0);
         return;
@@ -55,8 +64,8 @@ void main() {
                         any(greaterThanEqual(previousPoint, previousExtent))) {
                         continue;
                     }
-                    errorSum += abs(luminanceAt(currentFrame, currentPoint) -
-                                    luminanceAt(previousFrame, previousPoint));
+                    errorSum += abs(luminanceCurrentAt(currentPoint) -
+                                    luminancePreviousAt(previousPoint));
                     ++samples;
                 }
             }
