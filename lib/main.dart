@@ -33,6 +33,20 @@ class GameEntry {
   const GameEntry(this.name,this.genre,this.platform,this.store,this.url,{this.free=false,this.packageName,this.steamAppId});
 }
 const games = <GameEntry>[
+  // Curated free and open-source titles. Links point to official project pages.
+  GameEntry('SuperTuxKart','سباق كارت','PC / Linux','Open Source','https://supertuxkart.net/',free:true),
+  GameEntry('0 A.D.','استراتيجية تاريخية','PC / Linux','Open Source','https://play0ad.com/',free:true),
+  GameEntry('OpenTTD','محاكاة وإدارة نقل','PC / Linux','Open Source','https://www.openttd.org/',free:true),
+  GameEntry('The Battle for Wesnoth','استراتيجية تبادلية','PC / Linux','Open Source','https://www.wesnoth.org/',free:true),
+  GameEntry('Mindustry','استراتيجية ودفاع أبراج','PC / Android','Open Source','https://mindustrygame.github.io/',free:true),
+  GameEntry('Luanti','Sandbox / Voxel','PC / Android','Open Source','https://www.luanti.org/',free:true),
+  GameEntry('Xonotic','تصويب Arena','PC / Linux','Open Source','https://xonotic.org/',free:true),
+  GameEntry('OpenRA','استراتيجية RTS','PC / Linux','Open Source','https://www.openra.net/',free:true),
+  GameEntry('Unciv','استراتيجية 4X','PC / Android','Open Source','https://uncivgame.com/',free:true),
+  GameEntry('Endless Sky','استكشاف فضائي','PC / Linux','Open Source','https://endless-sky.github.io/',free:true),
+  GameEntry('Freeciv','استراتيجية حضارات','PC / Linux','Open Source','https://www.freeciv.org/',free:true),
+  GameEntry('DDNet','منصات / Multiplayer','PC / Linux','Open Source','https://ddnet.org/',free:true),
+  GameEntry('Shattered Pixel Dungeon','Roguelike','Android / PC','Open Source','https://shatteredpixel.com/shatteredpd/',free:true),
   GameEntry('Counter-Strike 2','FPS تنافسي','PC','Steam','https://store.steampowered.com/app/730/CounterStrike_2/',free:true,steamAppId: '730'),
   GameEntry('Dota 2','MOBA','PC','Steam','https://store.steampowered.com/app/570/Dota_2/',free:true,steamAppId: '570'),
   GameEntry('Apex Legends','Battle Royale','PC / Console','Steam','https://store.steampowered.com/app/1172470/Apex_Legends/',free:true,steamAppId: '1172470'),
@@ -169,7 +183,7 @@ class _NovaHomeState extends State<NovaHome> {
 
   Widget _library() {
     final list = games.where((g) {
-      final match = filter == 'الكل' || (filter == 'مجانية' && g.free) ||
+      final match = filter == 'الكل' || (filter == 'مجانية' && g.free) || (filter == 'Open Source' && g.store == 'Open Source') ||
         (filter == 'PC' && g.platform.contains('PC')) ||
         (filter == 'جوال' && g.platform.contains('Mobile')) ||
         (filter == 'Console' && g.platform.contains('Console'));
@@ -181,13 +195,13 @@ class _NovaHomeState extends State<NovaHome> {
         decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: 'ابحث عن لعبة...', filled: true, fillColor: panel,
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none))),
       const SizedBox(height: 10),
-      Wrap(spacing: 8, children: ['الكل','مجانية','PC','جوال','Console'].map((f) =>
+      Wrap(spacing: 8, children: ['الكل','مجانية','Open Source','PC','جوال','Console'].map((f) =>
         ChoiceChip(label: Text(f), selected: filter == f, onSelected: (_) => setState(() => filter = f)).toWidget()).toList()),
       const SizedBox(height: 12),
       Text(list.length.toString() + ' لعبة في الكتالوج الحالي', style: const TextStyle(color: Colors.white60)),
       ...list.map(_gameTile),
       const SizedBox(height: 8),
-      const Text('هذه مكتبة بداية وليست فهرساً شاملاً لكل الألعاب. توسيعها يحتاج تكاملات متاجر وبيانات مرخصة.', style: TextStyle(color: Colors.orangeAccent, fontSize: 12)),
+      const Text('تضم المكتبة ألعاباً مجانية رسمية ومشاريع Open Source. الروابط تقود إلى المصادر الرسمية؛ التنزيل والتشغيل يعتمدان على نظامك وتوافق اللعبة.', style: TextStyle(color: Colors.orangeAccent, fontSize: 12)),
     ]);
   }
 
