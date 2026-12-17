@@ -156,3 +156,4 @@ void main() {
       expect(metrics.snapshot()['avg_generation_ms'], 0);
     });
   });
+}
