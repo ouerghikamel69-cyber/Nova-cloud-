@@ -1,46 +1,51 @@
 #include "compute_dispatch.hpp"
 
+#include <limits>
 #include <stdexcept>
 
 namespace nova::frgt {
 namespace {
 
-void validate(const ComputeDispatch& d, uint32_t divisor) {
+void validate(const ComputeDispatch& d, bool upscale) {
   if (d.command_buffer == VK_NULL_HANDLE ||
       d.pipeline == VK_NULL_HANDLE ||
       d.pipeline_layout == VK_NULL_HANDLE ||
       d.descriptor_set == VK_NULL_HANDLE) {
     throw std::invalid_argument("NOVA FRGT dispatch handles must be valid");
   }
-  if (d.width == 0 || d.height == 0 ||
-      d.width > UINT32_MAX - 7 || d.height > UINT32_MAX - 7) {
+  if (d.width == 0 || d.height == 0) {
     throw std::invalid_argument("NOVA FRGT dispatch extent is invalid");
   }
-  if (divisor == 2 && (d.width < 2 || d.height < 2)) {
-    throw std::invalid_argument("NOVA UHD output extent must be at least 2x2");
+  const uint32_t scale = upscale ? 2u : 1u;
+  const uint32_t max_extent =
+      (std::numeric_limits<uint32_t>::max)() - 7u;
+  if (d.width > max_extent / scale || d.height > max_extent / scale) {
+    throw std::invalid_argument("NOVA FRGT output extent overflows dispatch");
   }
 }
 
-void record(const ComputeDispatch& d, uint32_t divisor) {
-  validate(d, divisor);
+uint32_t groups_for(uint32_t extent) { return (extent + 7u) / 8u; }
+
+void record(const ComputeDispatch& d, bool upscale) {
+  validate(d, upscale);
   vkCmdBindPipeline(d.command_buffer, VK_PIPELINE_BIND_POINT_COMPUTE,
                     d.pipeline);
   vkCmdBindDescriptorSets(d.command_buffer, VK_PIPELINE_BIND_POINT_COMPUTE,
                           d.pipeline_layout, 0, 1, &d.descriptor_set, 0,
                           nullptr);
-  const uint32_t groups_x = (d.width + 7) / 8;
-  const uint32_t groups_y = (d.height + 7) / 8;
-  vkCmdDispatch(d.command_buffer, groups_x, groups_y, 1);
+  const uint32_t scale = upscale ? 2u : 1u;
+  vkCmdDispatch(d.command_buffer, groups_for(d.width * scale),
+                groups_for(d.height * scale), 1);
 }
 
 }  // namespace
 
 void record_frame_generation(const ComputeDispatch& dispatch) {
-  record(dispatch, 1);
+  record(dispatch, false);
 }
 
 void record_uhd_upscale(const ComputeDispatch& dispatch) {
-  record(dispatch, 2);
+  record(dispatch, true);
 }
 
 }  // namespace nova::frgt
