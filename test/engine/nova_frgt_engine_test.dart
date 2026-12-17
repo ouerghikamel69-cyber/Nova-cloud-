@@ -103,8 +103,6 @@ void main() {
       throwsArgumentError,
     );
   });
-}
-
 
   group('NovaFrgtMetrics', () {
     test('keeps native, generated and actually displayed counts independent', () {
