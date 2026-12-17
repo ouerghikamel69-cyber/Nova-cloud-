@@ -12,6 +12,7 @@ import 'package:http/http.dart' as http;
 import 'engine/nova_engine.dart';
 import 'engine/nova_frgt_engine.dart';
 import 'engine/nova_frgt_core.dart';
+import 'engine/nova_frgt_backend.dart';
 import 'engine/nova_smart_engine.dart';
 import 'stores/store_web_view.dart';
 import 'social/nova_discord_hub.dart';
@@ -661,8 +662,26 @@ class _NovaHomeState extends State<NovaHome> {
     }
   }
 
+  static NovaFrgtPlatform _novaFrgtPlatform() {
+    if (kIsWeb) return NovaFrgtPlatform.web;
+    switch (defaultTargetPlatform) {
+      case TargetPlatform.android:
+        return NovaFrgtPlatform.android;
+      case TargetPlatform.windows:
+        return NovaFrgtPlatform.windows;
+      case TargetPlatform.linux:
+        return NovaFrgtPlatform.linux;
+      case TargetPlatform.macOS:
+        return NovaFrgtPlatform.macos;
+      case TargetPlatform.iOS:
+        return NovaFrgtPlatform.ios;
+      case TargetPlatform.fuchsia:
+        return NovaFrgtPlatform.unknown;
+    }
+  }
+
   static NovaFrgtResult _computeNovaFrgtMidpoint(Map<String, Object> args) {
-    return NovaFrgtCore().generateFrame(
+    return NovaFrgtCore(platform: _novaFrgtPlatform()).generateFrame(
       previousFrame: args['frameA'] as Uint8List,
       currentFrame: args['frameB'] as Uint8List,
       width: args['width'] as int,
