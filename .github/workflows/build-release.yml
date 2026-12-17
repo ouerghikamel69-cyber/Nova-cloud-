@@ -47,11 +47,27 @@ jobs:
           NOVA_KEY_ALIAS: ${{ secrets.NOVA_ANDROID_KEY_ALIAS }}
           NOVA_KEY_PASSWORD: ${{ secrets.NOVA_ANDROID_KEY_PASSWORD }}
         run: |
-          if [ "$NOVA_APK_SIGNING" = "signed" ]; then
-            flutter build apk --release --dart-define=NOVA_API_BASE_URL=${{ vars.NOVA_API_BASE_URL }}
-          else
-            flutter build apk --debug --dart-define=NOVA_API_BASE_URL=${{ vars.NOVA_API_BASE_URL }}
-          fi
+          # Maven Central/Gradle Plugin Portal can temporarily return HTTP 429.
+          # Retry the APK build with increasing delays before failing the job.
+          for attempt in 1 2 3 4 5; do
+            echo "NOVA Android build attempt $attempt/5"
+            if [ "$NOVA_APK_SIGNING" = "signed" ]; then
+              if flutter build apk --release --dart-define=NOVA_API_BASE_URL=${{ vars.NOVA_API_BASE_URL }}; then
+                exit 0
+              fi
+            else
+              if flutter build apk --debug --dart-define=NOVA_API_BASE_URL=${{ vars.NOVA_API_BASE_URL }}; then
+                exit 0
+              fi
+            fi
+            if [ "$attempt" -lt 5 ]; then
+              delay=$((attempt * 30))
+              echo "Build failed; waiting ${delay}s before retry."
+              sleep "$delay"
+            fi
+          done
+          echo "NOVA Android build failed after 5 attempts."
+          exit 1
       - name: Verify signed APK
         if: env.NOVA_APK_SIGNING == 'signed'
         run: apksigner verify --verbose build/app/outputs/flutter-apk/app-release.apk
