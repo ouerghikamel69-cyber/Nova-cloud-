@@ -9,6 +9,8 @@ repository code does not imply patent exclusivity over the underlying ideas.
 `lib/engine/nova_frgt_engine.dart` contains a CPU reference implementation:
 - accepts two RGBA frames from a NOVA-owned rendering pipeline;
 - estimates block motion using sum-of-absolute-differences search;
+- detects hard scene changes using a sampled normalized luminance difference;
+- avoids misleading motion vectors across hard cuts and uses a temporal crossfade;
 - warps and blends the two frames to synthesize a midpoint;
 - returns the generated frame, motion vectors and processing duration.
 
@@ -37,6 +39,7 @@ a correctness/reference path and is not expected to reach 4K/120 FPS.
 ## Current status
 
 - CPU midpoint interpolation: implemented as a reference prototype.
+- Hard scene-cut detection and safe crossfade fallback: implemented and covered by a Dart unit test.
 - Windows GPU real-time backend: not implemented.
 - Android GPU real-time backend: not implemented.
 - Third-party game integration: not implemented.
