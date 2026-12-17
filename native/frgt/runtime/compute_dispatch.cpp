@@ -52,6 +52,10 @@ void record(const ComputeDispatch& d, bool upscale) {
 
 }  // namespace
 
+void record_motion_estimation(const ComputeDispatch& dispatch) {
+  record(dispatch, false);
+}
+
 void record_frame_generation(const ComputeDispatch& dispatch) {
   record(dispatch, false);
 }

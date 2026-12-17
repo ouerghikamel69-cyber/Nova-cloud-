@@ -149,6 +149,7 @@ jobs:
           sudo apt-get install -y glslang-tools
           mkdir -p /tmp/nova-frgt-spirv
           glslangValidator -V --target-env vulkan1.2 -S comp native/frgt/shaders/frame_generation.comp -o /tmp/nova-frgt-spirv/frame_generation.spv
+          glslangValidator -V --target-env vulkan1.2 -S comp native/frgt/shaders/motion_estimation.comp -o /tmp/nova-frgt-spirv/motion_estimation.spv
           glslangValidator -V --target-env vulkan1.2 -S comp native/frgt/shaders/ai_uhd_upscale.comp -o /tmp/nova-frgt-spirv/ai_uhd_upscale.spv
           glslangValidator -V --target-env vulkan1.2 -S rgen native/frgt/shaders/raygen.rgen -o /tmp/nova-frgt-spirv/raygen.spv
           glslangValidator -V --target-env vulkan1.2 -S rmiss native/frgt/shaders/miss.rmiss -o /tmp/nova-frgt-spirv/miss.spv

@@ -1,0 +1,86 @@
+#version 450
+// NOVA FRGT GPU motion-estimation prototype.
+// One invocation estimates a local displacement for one output pixel.
+// Descriptor set 0:
+//   binding 0: previous RGBA8 frame (storage image, readonly)
+//   binding 1: current RGBA8 frame (storage image, readonly)
+//   binding 2: vec4 per pixel (xy = previous-to-current displacement in pixels,
+//              z = confidence in [0,1], w = normalized matching error)
+// Search is deliberately bounded to +/-4 pixels and a 3x3 luminance patch.
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+layout(set = 0, binding = 0, rgba8) uniform readonly image2D previousFrame;
+layout(set = 0, binding = 1, rgba8) uniform readonly image2D currentFrame;
+layout(set = 0, binding = 2, std430) writeonly buffer MotionField {
+    vec4 motion[];
+};
+
+const int SEARCH_RADIUS = 4;
+const int PATCH_RADIUS = 1;
+
+float luminanceAt(image2D frame, ivec2 p) {
+    ivec2 extent = imageSize(frame);
+    ivec2 q = clamp(p, ivec2(0), extent - ivec2(1));
+    return dot(imageLoad(frame, q).rgb, vec3(0.2126, 0.7152, 0.0722));
+}
+
+void main() {
+    ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
+    ivec2 extent = imageSize(currentFrame);
+    if (pixel.x >= extent.x || pixel.y >= extent.y) return;
+
+    ivec2 previousExtent = imageSize(previousFrame);
+    uint index = uint(pixel.y) * uint(extent.x) + uint(pixel.x);
+    if (previousExtent.x <= 0 || previousExtent.y <= 0) {
+        motion[index] = vec4(0.0);
+        return;
+    }
+
+    float bestError = 1.0e20;
+    float secondError = 1.0e20;
+    ivec2 bestOffset = ivec2(0);
+    int bestSamples = 0;
+
+    for (int oy = -SEARCH_RADIUS; oy <= SEARCH_RADIUS; ++oy) {
+        for (int ox = -SEARCH_RADIUS; ox <= SEARCH_RADIUS; ++ox) {
+            ivec2 offset = ivec2(ox, oy);
+            float errorSum = 0.0;
+            int samples = 0;
+            for (int py = -PATCH_RADIUS; py <= PATCH_RADIUS; ++py) {
+                for (int px = -PATCH_RADIUS; px <= PATCH_RADIUS; ++px) {
+                    ivec2 currentPoint = pixel + ivec2(px, py);
+                    ivec2 previousPoint = currentPoint + offset;
+                    if (any(lessThan(currentPoint, ivec2(0))) ||
+                        any(greaterThanEqual(currentPoint, extent)) ||
+                        any(lessThan(previousPoint, ivec2(0))) ||
+                        any(greaterThanEqual(previousPoint, previousExtent))) {
+                        continue;
+                    }
+                    errorSum += abs(luminanceAt(currentFrame, currentPoint) -
+                                    luminanceAt(previousFrame, previousPoint));
+                    ++samples;
+                }
+            }
+            if (samples == 0) continue;
+            float error = errorSum / float(samples);
+            if (error < bestError) {
+                secondError = bestError;
+                bestError = error;
+                bestOffset = offset;
+                bestSamples = samples;
+            } else if (error < secondError) {
+                secondError = error;
+            }
+        }
+    }
+
+    // The frame-generation shader samples the previous image at
+    // pixel - motion/2, so store the opposite of current->previous offset.
+    vec2 previousToCurrent = -vec2(bestOffset);
+    float uniqueness = (secondError < 1.0e19)
+        ? clamp((secondError - bestError) / max(secondError, 1.0e-5), 0.0, 1.0)
+        : 0.0;
+    float photometric = clamp(1.0 - bestError, 0.0, 1.0);
+    float coverage = float(bestSamples) / 9.0;
+    float confidence = uniqueness * photometric * coverage;
+    motion[index] = vec4(previousToCurrent, confidence, bestError);
+}
