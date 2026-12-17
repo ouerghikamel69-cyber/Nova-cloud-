@@ -50,8 +50,14 @@ void main(){
     ivec2 outSize=imageSize(highResolution);
     if(any(greaterThanEqual(outPixel,outSize)))return;
     ivec2 inSize=imageSize(lowResolution);
-    if(any(notEqual(outSize,inSize*2)))return;
-    vec2 sourcePos=(vec2(outPixel)+vec2(0.5))*0.5-vec2(0.5);
+    // The learned network is trained for 2x only. For any other output
+    // extent, still write a deterministic bilinear result instead of leaving
+    // the destination image undefined/uninitialized.
+    vec2 sourcePos=(vec2(outPixel)+vec2(0.5))*vec2(inSize)/vec2(outSize)-vec2(0.5);
+    if(any(notEqual(outSize,inSize*2))){
+        fallback(outPixel,sourcePos,inSize);
+        return;
+    }
     if(model.weights.length()<MODEL_WEIGHT_COUNT){
         fallback(outPixel,sourcePos,inSize);return;
     }
