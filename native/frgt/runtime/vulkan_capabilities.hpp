@@ -7,6 +7,7 @@
 namespace nova::frgt {
 
 struct VulkanRayTracingCapabilities {
+  bool vulkan_1_2_or_newer = false;
   bool extension_ray_tracing_pipeline = false;
   bool extension_acceleration_structure = false;
   bool extension_deferred_host_operations = false;
@@ -16,7 +17,7 @@ struct VulkanRayTracingCapabilities {
   bool feature_buffer_device_address = false;
 
   bool supported() const {
-    return extension_ray_tracing_pipeline &&
+    return vulkan_1_2_or_newer && extension_ray_tracing_pipeline &&
            extension_acceleration_structure &&
            extension_deferred_host_operations &&
            extension_buffer_device_address &&
