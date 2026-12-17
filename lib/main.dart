@@ -165,13 +165,13 @@ class NovaGameMedia {
       final response = await http.get(uri, headers: {'User-Agent': 'Mozilla/5.0 NOVACloudGaming'})
           .timeout(const Duration(seconds: 15));
       if (response.statusCode < 200 || response.statusCode >= 400) return const [];
-      final tags = RegExp(r'<meta\\b[^>]*>', caseSensitive: false).allMatches(response.body);
+      final tags = RegExp(r'<meta\b[^>]*>', caseSensitive: false).allMatches(response.body);
       for (final tag in tags) {
         final value = tag.group(0)!;
-        final property = RegExp(r'''(?:property|name)\\s*=\\s*["'](?:og:image|twitter:image)["']''',
+        final property = RegExp(r'''(?:property|name)\s*=\s*["'](?:og:image|twitter:image)["']''',
             caseSensitive: false).hasMatch(value);
         if (!property) continue;
-        final match = RegExp(r'''content\\s*=\\s*["']([^"']+)["']''',
+        final match = RegExp(r'''content\s*=\s*["']([^"']+)["']''',
             caseSensitive: false).firstMatch(value);
         if (match == null) continue;
         final raw = match.group(1)!.replaceAll('&amp;', '&');
