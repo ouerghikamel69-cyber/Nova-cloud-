@@ -13,6 +13,7 @@ import 'engine/nova_engine.dart';
 import 'engine/nova_frgt_engine.dart';
 import 'engine/nova_frgt_core.dart';
 import 'engine/nova_frgt_backend.dart';
+import 'engine/nova_uhd_reconstruction.dart';
 import 'engine/nova_smart_engine.dart';
 import 'stores/store_web_view.dart';
 import 'social/nova_discord_hub.dart';
@@ -589,6 +590,15 @@ class _NovaHomeState extends State<NovaHome> {
           ),
         ),
         const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: frgtDemoRunning ? null : _runUhdDemo,
+            icon: const Icon(Icons.hd),
+            label: const Text('اختبار NOVA UHD 2x Reconstruction'),
+          ),
+        ),
+        const SizedBox(height: 8),
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(10),
@@ -664,6 +674,53 @@ class _NovaHomeState extends State<NovaHome> {
       if (!mounted) return;
       setState(() { frgtDemoRunning = false; frgtDemoStatus = 'فشل اختبار FRGT: ' + error.toString(); });
     }
+  }
+
+  Future<void> _runUhdDemo() async {
+    setState(() {
+      frgtDemoRunning = true;
+      frgtDemoStatus = 'ينفّذ NOVA اختبار UHD 2x على صورة اختبار داخلية...';
+    });
+    try {
+      const width = 64;
+      const height = 64;
+      final input = Uint8List(width * height * 4);
+      for (var y = 0; y < height; y++) {
+        for (var x = 0; x < width; x++) {
+          final i = (y * width + x) * 4;
+          input[i] = (x * 4).clamp(0, 255);
+          input[i + 1] = (y * 4).clamp(0, 255);
+          input[i + 2] = ((x + y) * 2).clamp(0, 255);
+          input[i + 3] = 255;
+        }
+      }
+      final result = await compute(_computeNovaUhd, <String, Object>{
+        'input': input, 'width': width, 'height': height,
+      });
+      if (!mounted) return;
+      setState(() {
+        frgtDemoRunning = false;
+        frgtDemoStatus = 'نجح اختبار UHD reconstruction: '
+          '\u0024{result.width}×\u0024{result.height} • '
+          '\u0024{(result.processingTime.inMicroseconds / 1000.0).toStringAsFixed(2)} ms • '
+          '\u0024{result.backend} • AI=\u0024{result.isAi}. '
+          'هذا CPU fallback وليس نموذج AI مدرّباً ولا اختبار أداء GPU.';
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        frgtDemoRunning = false;
+        frgtDemoStatus = 'فشل اختبار UHD: \u0024error';
+      });
+    }
+  }
+
+  static NovaUhdResult _computeNovaUhd(Map<String, Object> args) {
+    return const NovaUhdReconstruction().upscale2x(
+      input: args['input'] as Uint8List,
+      width: args['width'] as int,
+      height: args['height'] as int,
+    );
   }
 
   static NovaFrgtPlatform _novaFrgtPlatform() {
