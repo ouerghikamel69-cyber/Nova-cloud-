@@ -17,17 +17,19 @@ void main() {
     ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
     ivec2 size = imageSize(outputFrame);
     if (pixel.x >= size.x || pixel.y >= size.y) return;
+    if (any(notEqual(imageSize(previousFrame), size)) ||
+        any(notEqual(imageSize(currentFrame), size))) return;
 
-    uint index = uint(pixel.y * size.x + pixel.x);
-    vec4 motionData = motion[index];
+    uint index = uint(pixel.y) * uint(size.x) + uint(pixel.x);
+    // Missing/short motion data safely falls back to a temporal crossfade.
+    vec4 motionData = index < motion.length()
+        ? motion[index] : vec4(0.0, 0.0, 0.0, 0.0);
     vec2 halfMotion = motionData.xy * 0.5;
-    // Low-confidence/occluded pixels use a stable temporal crossfade.
     if (motionData.z < 0.25) halfMotion = vec2(0.0);
     ivec2 fromPrevious = clamp(ivec2(round(vec2(pixel) - halfMotion)),
                                ivec2(0), size - ivec2(1));
     ivec2 fromCurrent = clamp(ivec2(round(vec2(pixel) + halfMotion)),
                               ivec2(0), size - ivec2(1));
-
     vec4 a = imageLoad(previousFrame, fromPrevious);
     vec4 b = imageLoad(currentFrame, fromCurrent);
     imageStore(outputFrame, pixel, (a + b) * 0.5);
