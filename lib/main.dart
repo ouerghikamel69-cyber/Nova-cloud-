@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'firebase_bootstrap.dart';
@@ -8,6 +9,7 @@ import 'widgets/nova_controller_panel.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:http/http.dart' as http;
 import 'engine/nova_engine.dart';
+import 'engine/nova_frgt_engine.dart';
 import 'engine/nova_smart_engine.dart';
 import 'stores/store_web_view.dart';
 import 'social/nova_discord_hub.dart';
@@ -356,6 +358,8 @@ class _NovaHomeState extends State<NovaHome> {
   String engineStatus = 'لم يتم فحص الجهاز بعد';
   String deviceSummary = '';
   String smartPolicySummary = 'لم يتم إنشاء توصية بعد';
+  bool frgtDemoRunning = false;
+  String frgtDemoStatus = 'النموذج جاهز للاختبار — لم تُعالج إطارات لعبة بعد';
   String storeUrl = 'https://store.steampowered.com/';
   Future<void> openLink(String url) async {
     final ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
@@ -561,6 +565,24 @@ class _NovaHomeState extends State<NovaHome> {
         _frgtFeature(Icons.high_quality, 'Graphics Quality',
           'ملفات جودة ودقة مستهدفة داخل NOVA؛ تطبيقها على لعبة خارجية يتطلب تكاملاً خاصاً.'),
         const SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: frgtDemoRunning ? null : _runFrgtDemo,
+            icon: frgtDemoRunning
+                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.bolt),
+            label: Text(frgtDemoRunning ? 'NOVA FRGT يعمل...' : 'تشغيل NOVA FRGT الآن • اختبار فعلي'),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(color: const Color(0xFF101B2C), borderRadius: BorderRadius.circular(10)),
+          child: Text(frgtDemoStatus, style: const TextStyle(color: Colors.white70, fontSize: 11, height: 1.4)),
+        ),
+        const SizedBox(height: 10),
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(10),
@@ -590,6 +612,51 @@ class _NovaHomeState extends State<NovaHome> {
     ]),
   );
 
+  Future<void> _runFrgtDemo() async {
+    setState(() {
+      frgtDemoRunning = true;
+      frgtDemoStatus = 'يولّد NOVA FRGT صورتين اختباريتين ويحسب إطاراً وسيطاً بخوارزمية مطابقة الكتل على CPU...';
+    });
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    try {
+      const width = 96;
+      const height = 96;
+      final frameA = Uint8List(width * height * 4);
+      final frameB = Uint8List(width * height * 4);
+      for (var y = 0; y < height; y++) {
+        for (var x = 0; x < width; x++) {
+          final sx = (x - 4).clamp(0, width - 1);
+          final a = (y * width + x) * 4;
+          final b = (y * width + sx) * 4;
+          final stripeA = ((x ~/ 12) % 2 == 0) ? 210 : 35;
+          final stripeB = ((sx ~/ 12) % 2 == 0) ? 210 : 35;
+          frameA[a] = stripeA; frameA[a + 1] = (y * 2) % 256; frameA[a + 2] = 230 - stripeA ~/ 2; frameA[a + 3] = 255;
+          frameB[b] = stripeB; frameB[b + 1] = (y * 2) % 256; frameB[b + 2] = 230 - stripeB ~/ 2; frameB[b + 3] = 255;
+        }
+      }
+      final result = await compute(_computeNovaFrgtMidpoint, <String, Object>{'frameA': frameA, 'frameB': frameB, 'width': width, 'height': height});
+      if (!mounted) return;
+      setState(() {
+        frgtDemoRunning = false;
+        frgtDemoStatus = 'نجح اختبار Frame Generation المرجعي: ' + result.width.toString() + '×' + result.height.toString() +
+          ' • إطار وسيط مولّد: ' + result.generatedFrames.toString() +
+          ' • متجهات الحركة: ' + result.motionVectors.length.toString() +
+          ' • زمن المعالجة: ' + (result.processingTime.inMicroseconds / 1000.0).toStringAsFixed(2) + ' ms' +
+          ' • المعالج: ' + result.backend +
+          '. هذا اختبار صور داخل NOVA، وليس التقاطاً مباشراً من لعبة.';
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() { frgtDemoRunning = false; frgtDemoStatus = 'فشل اختبار FRGT: ' + error.toString(); });
+    }
+  }
+
+  static NovaFrgtResult _computeNovaFrgtMidpoint(Map<String, Object> args) {
+    return const NovaFrgtEngine().generateMidpoint(
+      frameA: args['frameA'] as Uint8List, frameB: args['frameB'] as Uint8List,
+      width: args['width'] as int, height: args['height'] as int,
+    );
+  }
   Future<void> _applyNativeEngine() async {
     setState(() { engineStatus = 'يفحص الجهاز ويطبّق إعدادات نافذة NOVA...'; });
     try {
