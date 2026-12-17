@@ -137,6 +137,14 @@ jobs:
           channel: ${{ env.FLUTTER_CHANNEL }}
       - name: Install Linux build dependencies
         run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libstdc++-12-dev
+      - name: Validate NOVA FRGT Vulkan shaders
+        run: |
+          sudo apt-get install -y glslang-tools
+          mkdir -p /tmp/nova-frgt-spirv
+          glslangValidator -V --target-env vulkan1.2 -S comp native/frgt/shaders/frame_generation.comp -o /tmp/nova-frgt-spirv/frame_generation.spv
+          glslangValidator -V --target-env vulkan1.2 -S rgen native/frgt/shaders/raygen.rgen -o /tmp/nova-frgt-spirv/raygen.spv
+          glslangValidator -V --target-env vulkan1.2 -S rmiss native/frgt/shaders/miss.rmiss -o /tmp/nova-frgt-spirv/miss.spv
+          glslangValidator -V --target-env vulkan1.2 -S rchit native/frgt/shaders/closesthit.rchit -o /tmp/nova-frgt-spirv/closesthit.spv
       - name: Generate Linux platform
         run: flutter create --platforms=linux --org com.nova --project-name cloud .
       - name: Build Linux release
