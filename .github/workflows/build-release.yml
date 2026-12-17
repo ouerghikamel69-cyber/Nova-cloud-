@@ -134,43 +134,37 @@ jobs:
             NOVA-CLOUD-GAMING-Windows-Portable.zip
           if-no-files-found: error
 
-  linux:
-    name: Linux desktop
-    runs-on: ubuntu-22.04
+  frgt-windows-validation:
+    name: NOVA FRGT shader and Vulkan validation (Windows)
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: ${{ env.FLUTTER_CHANNEL }}
-      - name: Install Linux build dependencies
-        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libstdc++-12-dev
-      - name: Validate NOVA FRGT Vulkan shaders
+      - name: Install Vulkan SDK and shader compiler
+        shell: pwsh
         run: |
-          sudo apt-get install -y glslang-tools
-          mkdir -p /tmp/nova-frgt-spirv
-          glslangValidator -V --target-env vulkan1.2 -S comp native/frgt/shaders/frame_generation.comp -o /tmp/nova-frgt-spirv/frame_generation.spv
-          glslangValidator -V --target-env vulkan1.2 -S comp native/frgt/shaders/motion_estimation.comp -o /tmp/nova-frgt-spirv/motion_estimation.spv
-          glslangValidator -V --target-env vulkan1.2 -S comp native/frgt/shaders/ai_uhd_upscale.comp -o /tmp/nova-frgt-spirv/ai_uhd_upscale.spv
-          glslangValidator -V --target-env vulkan1.2 -S rgen native/frgt/shaders/raygen.rgen -o /tmp/nova-frgt-spirv/raygen.spv
-          glslangValidator -V --target-env vulkan1.2 -S rmiss native/frgt/shaders/miss.rmiss -o /tmp/nova-frgt-spirv/miss.spv
-          glslangValidator -V --target-env vulkan1.2 -S rchit native/frgt/shaders/closesthit.rchit -o /tmp/nova-frgt-spirv/closesthit.spv
-      - name: Compile NOVA Vulkan capability probe
+          choco install vulkan-sdk --yes --no-progress
+          $sdk = Get-ChildItem "C:\\VulkanSDK" -Directory | Sort-Object Name -Descending | Select-Object -First 1
+          if (!$sdk) { throw "Vulkan SDK installation not found" }
+          "$($sdk.FullName)\\Bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          "$($sdk.FullName)\\Include" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Compile NOVA FRGT shaders
+        shell: pwsh
         run: |
-          sudo apt-get install -y libvulkan-dev cmake
-          cmake -S native/frgt/runtime -B /tmp/nova-frgt-runtime-build -DCMAKE_BUILD_TYPE=Release
-          cmake --build /tmp/nova-frgt-runtime-build --config Release --parallel 2
-          ctest --test-dir /tmp/nova-frgt-runtime-build --output-on-failure
+          New-Item -ItemType Directory -Force -Path "$env:TEMP\\nova-frgt-spirv" | Out-Null
+          glslangValidator -V --target-env vulkan1.2 -S comp native/frgt/shaders/frame_generation.comp -o "$env:TEMP\\nova-frgt-spirv\\frame_generation.spv"
+          glslangValidator -V --target-env vulkan1.2 -S comp native/frgt/shaders/motion_estimation.comp -o "$env:TEMP\\nova-frgt-spirv\\motion_estimation.spv"
+          glslangValidator -V --target-env vulkan1.2 -S comp native/frgt/shaders/ai_uhd_upscale.comp -o "$env:TEMP\\nova-frgt-spirv\\ai_uhd_upscale.spv"
+          glslangValidator -V --target-env vulkan1.2 -S rgen native/frgt/shaders/raygen.rgen -o "$env:TEMP\\nova-frgt-spirv\\raygen.spv"
+          glslangValidator -V --target-env vulkan1.2 -S rmiss native/frgt/shaders/miss.rmiss -o "$env:TEMP\\nova-frgt-spirv\\miss.spv"
+          glslangValidator -V --target-env vulkan1.2 -S rchit native/frgt/shaders/closesthit.rchit -o "$env:TEMP\\nova-frgt-spirv\\closesthit.spv"
+      - name: Compile NOVA FRGT Vulkan runtime
+        shell: pwsh
+        run: |
+          cmake -S native/frgt/runtime -B "$env:TEMP\\nova-frgt-runtime-build" -A x64 -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$env:TEMP\\nova-frgt-runtime-build" --config Release --parallel 2
+          ctest --test-dir "$env:TEMP\\nova-frgt-runtime-build" -C Release --output-on-failure
           python native/frgt/models/validate_uhd_sr_contract.py
           python -m py_compile native/frgt/models/train_uhd_sr.py native/frgt/models/validate_uhd_sr_contract.py
-      - name: Generate Linux platform
-        run: flutter create --platforms=linux --org com.nova --project-name cloud .
-      - name: Build Linux release
-        run: flutter build linux --release --dart-define=NOVA_API_BASE_URL=${{ vars.NOVA_API_BASE_URL }}
-      - uses: actions/upload-artifact@v4
-        with:
-          name: nova-games-linux
-          path: build/linux/x64/release/bundle
-          if-no-files-found: error
 
   apple:
     name: iOS and macOS builds
