@@ -229,6 +229,7 @@ class NovaFrgtMotionVector {
   /// 0..1 confidence from bidirectional motion consistency and photometric fit.
   final double confidence;
   /// Forward/backward displacement disagreement, in pixels (L1 norm); lower is better.
+  final double consistencyError;
 }
 
 class NovaFrgtResult {
