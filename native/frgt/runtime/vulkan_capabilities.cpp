@@ -66,7 +66,15 @@ VulkanRayTracingCapabilities query_ray_tracing_capabilities(
   caps.extension_buffer_device_address = caps.vulkan_1_2_or_newer ||
       has_extension(extensions, VK_KHR_BUFFER_DEVICE_ADDRESS_EXTENSION_NAME);
 
-  if (!caps.vulkan_1_2_or_newer) return caps;
+  // Do not chain extension feature structs unless their owning extensions
+  // are advertised by this physical device. This keeps capability probing
+  // valid on ordinary Vulkan devices that do not implement ray tracing.
+  if (!caps.vulkan_1_2_or_newer ||
+      !caps.extension_ray_tracing_pipeline ||
+      !caps.extension_acceleration_structure ||
+      !caps.extension_deferred_host_operations) {
+    return caps;
+  }
 
   VkPhysicalDeviceRayTracingPipelineFeaturesKHR ray_features{
       VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_TRACING_PIPELINE_FEATURES_KHR};
