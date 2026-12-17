@@ -27,3 +27,10 @@ The compute shader now checks that the output extent is exactly 2x the input ext
 ## Ray-tracing integration gate
 
 The current ray-tracing stages remain shader-only. The closest-hit normal is still a visual placeholder and must not be used as production geometry shading. Before enabling RT, the native renderer must provide real vertex/index/material buffers, BLAS and TLAS construction, a shader-binding table, a Vulkan ray-tracing pipeline, explicit synchronization and resource lifetime management, plus capability checks for the required Vulkan extensions/features. A Windows DXR backend is a separate implementation and validation target. No external-game injection or anti-cheat bypass is part of this design.
+
+
+## Native Vulkan capability probe
+
+`native/frgt/runtime/vulkan_capabilities.cpp` now queries the selected physical device's Vulkan API version, required ray-tracing device extensions, and the Vulkan 1.2 buffer-device-address, acceleration-structure, and ray-tracing-pipeline feature bits. It returns an explicit list of missing requirements and fails closed for devices below Vulkan 1.2. The probe is compiled by the Linux CI job.
+
+This is a capability gate only: it does not create a logical device, enable extensions, allocate buffers, build BLAS/TLAS, create an SBT or RT pipeline, dispatch rays, or present frames. A positive probe must never be treated as proof that the NOVA ray-tracing renderer is operational.
