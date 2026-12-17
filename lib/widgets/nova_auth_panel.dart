@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'nova_steam_link_panel.dart';
 
 import '../firebase_bootstrap.dart';
@@ -246,34 +247,101 @@ class _NovaAuthPanelState extends State<NovaAuthPanel> {
         style: TextStyle(color: Colors.white60, fontSize: 12)),
       const SizedBox(height: 10),
       const NovaSteamLinkPanel(),
-      _platformLink('Epic Games', Icons.videogame_asset),
-      _platformLink('Riot Games', Icons.sports_esports),
-      _platformLink('PlayStation Network', Icons.gamepad),
-      _platformLink('Xbox / Microsoft', Icons.sports_esports),
-      _platformLink('EA app', Icons.sports_esports),
-      _platformLink('Ubisoft Connect', Icons.sports_esports),
-      _platformLink('Battle.net', Icons.sports_esports),
-      _platformLink('GOG', Icons.sports_esports),
-      _platformLink('Rockstar Games', Icons.sports_esports),
-      _platformLink('Amazon Games', Icons.sports_esports),
-      _platformLink('Google Play', Icons.android),
+      _platformGrid(),
       const Divider(height: 24),
       const Text('لا تدخل كلمة مرور أي منصة داخل NOVA. ربط الهوية لا يعني تلقائياً توفر واجهة لاستيراد مكتبة الألعاب أو تشغيل الألعاب المدفوعة.',
         style: TextStyle(color: Colors.orangeAccent, fontSize: 12)),
     ]),
   ));
 
-  Widget _platformLink(String name, IconData icon) => ListTile(
-    dense: true,
-    contentPadding: EdgeInsets.zero,
-    leading: Icon(icon, color: Colors.white54),
-    title: Text(name),
-    subtitle: const Text('غير متصل • يحتاج تفويضاً رسمياً من مزود الخدمة'),
-    trailing: const Icon(Icons.lock_outline, color: Colors.orangeAccent),
-    onTap: () {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('$name لم يُفعّل بعد: يلزم اعتماد OAuth/API رسمي وإعداد الخادم قبل ربط الحساب.'),
-      ));
-    },
-  );
+
+  Future<void> _openOfficialPlatform(String name, String url) async {
+    try {
+      final opened = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      if (!opened && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر فتح الموقع الرسمي لـ $name.')));
+      }
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر فتح الموقع الرسمي لـ $name.')));
+    }
+  }
+
+  Widget _platformGrid() {
+    final platforms = [
+      ['Epic Games', 'EPIC', 'https://store.epicgames.com/', 'hex'],
+      ['Riot Games', 'RIOT', 'https://www.riotgames.com/', 'shield'],
+      ['PlayStation', 'PS', 'https://www.playstation.com/', 'game'],
+      ['Xbox', 'XBOX', 'https://www.xbox.com/', 'game'],
+      ['EA app', 'EA', 'https://www.ea.com/ea-app', 'circle'],
+      ['Ubisoft Connect', 'UBI', 'https://www.ubisoft.com/', 'sync'],
+      ['Battle.net', 'B.NET', 'https://battle.net/', 'cloud'],
+      ['GOG', 'GOG', 'https://www.gog.com/', 'all'],
+      ['Rockstar Games', 'R*', 'https://www.rockstargames.com/', 'star'],
+      ['Amazon Games', 'AMZ', 'https://www.amazongames.com/', 'game'],
+      ['Google Play', 'PLAY', 'https://play.google.com/store/games', 'android'],
+    ];
+    final colors = [
+      const Color(0xFFB8C4D8), const Color(0xFFFF4655), const Color(0xFF4A8DFF),
+      const Color(0xFF79C900), const Color(0xFFFF7657), const Color(0xFF49B7FF),
+      const Color(0xFF35B8FF), const Color(0xFFB18CFF), const Color(0xFFFFC247),
+      const Color(0xFF69C9FF), const Color(0xFF4DD0A5),
+    ];
+    final icons = [
+      Icons.hexagon_outlined, Icons.shield_outlined, Icons.sports_esports,
+      Icons.gamepad_outlined, Icons.circle_outlined, Icons.change_circle_outlined,
+      Icons.blur_circular, Icons.all_inclusive, Icons.star_border,
+      Icons.sports_esports, Icons.android,
+    ];
+    return LayoutBuilder(builder: (context, constraints) {
+      final columns = constraints.maxWidth >= 560 ? 3 : 2;
+      final width = (constraints.maxWidth - (columns - 1) * 10) / columns;
+      return Wrap(
+        spacing: 10,
+        runSpacing: 10,
+        children: List.generate(platforms.length, (i) {
+          final item = platforms[i];
+          final color = colors[i];
+          return SizedBox(
+            width: width,
+            child: Material(
+              color: const Color(0xFF1B263A),
+              borderRadius: BorderRadius.circular(14),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () => _openOfficialPlatform(item[0], item[2]),
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: color.withOpacity(0.32)),
+                  ),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Container(
+                        width: 38, height: 38, alignment: Alignment.center,
+                        decoration: BoxDecoration(color: color.withOpacity(0.13), borderRadius: BorderRadius.circular(10)),
+                        child: Text(item[1], style: TextStyle(color: color, fontWeight: FontWeight.w900, fontSize: 11)),
+                      ),
+                      const Spacer(),
+                      Icon(icons[i], color: color, size: 19),
+                    ]),
+                    const SizedBox(height: 12),
+                    Text(item[0], maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                    const SizedBox(height: 5),
+                    const Row(children: [
+                      Icon(Icons.open_in_new, size: 13, color: _cyan),
+                      SizedBox(width: 4),
+                      Text('فتح المنصة الرسمية', style: TextStyle(color: _cyan, fontSize: 10)),
+                    ]),
+                  ]),
+                ),
+              ),
+            ),
+          );
+        }),
+      );
+    });
+  }
+
 }
