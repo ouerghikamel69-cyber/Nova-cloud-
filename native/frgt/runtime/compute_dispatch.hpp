@@ -6,6 +6,7 @@
 namespace nova::frgt {
 
 struct ComputeDispatch {
+  VkPhysicalDevice physical_device = VK_NULL_HANDLE;
   VkCommandBuffer command_buffer = VK_NULL_HANDLE;
   VkPipeline pipeline = VK_NULL_HANDLE;
   VkPipelineLayout pipeline_layout = VK_NULL_HANDLE;
@@ -15,6 +16,8 @@ struct ComputeDispatch {
   uint32_t height = 0;
 };
 
+// The physical device is required so dispatch dimensions can be checked
+// against maxComputeWorkGroupCount before commands are recorded.
 // Records an 8x8 GPU midpoint-frame interpolation dispatch. The caller owns
 // and must populate the shader bindings, including a motion/confidence field.
 // A short motion buffer is handled by the shader's temporal fallback.
