@@ -74,6 +74,27 @@ const games = <GameEntry>[
   GameEntry('Red Dead Redemption 2','عالم مفتوح','PC / Console','Steam','https://store.steampowered.com/app/1174180/Red_Dead_Redemption_2/',steamAppId: '1174180'),
   GameEntry('Red Dead Redemption','أكشن ومغامرة','PC / Console','Steam','https://store.steampowered.com/app/2668510/Red_Dead_Redemption/',steamAppId: '2668510'),
 
+  // Paid PC / console titles; artwork is fetched from official Steam product data.
+  GameEntry('Hogwarts Legacy','Action RPG','PC / PlayStation / Xbox','Steam','https://store.steampowered.com/app/990080/Hogwarts_Legacy/',steamAppId: '990080'),
+  GameEntry('Cyberpunk 2077','Open World RPG','PC / PlayStation / Xbox','Steam','https://store.steampowered.com/app/1091500/Cyberpunk_2077/',steamAppId: '1091500'),
+  GameEntry('Elden Ring','Action RPG','PC / PlayStation / Xbox','Steam','https://store.steampowered.com/app/1245620/ELDEN_RING/',steamAppId: '1245620'),
+  GameEntry('Baldur’s Gate 3','RPG','PC / PlayStation / Xbox','Steam','https://store.steampowered.com/app/1086940/Baldurs_Gate_3/',steamAppId: '1086940'),
+  GameEntry('God of War','Action Adventure','PC / PlayStation','Steam','https://store.steampowered.com/app/1593500/God_of_War/',steamAppId: '1593500'),
+  GameEntry('God of War Ragnarök','Action Adventure','PC / PlayStation','Steam','https://store.steampowered.com/app/2322010/God_of_War_Ragnarok/',steamAppId: '2322010'),
+  GameEntry('Marvel’s Spider-Man Remastered','Action Adventure','PC / PlayStation','Steam','https://store.steampowered.com/app/1817070/Marvels_SpiderMan_Remastered/',steamAppId: '1817070'),
+  GameEntry('Marvel’s Spider-Man 2','Action Adventure','PC / PlayStation','Steam','https://store.steampowered.com/app/2651280/Marvels_SpiderMan_2/',steamAppId: '2651280'),
+  GameEntry('Ghost of Tsushima DIRECTOR’S CUT','Action Adventure','PC / PlayStation','Steam','https://store.steampowered.com/app/2215430/Ghost_of_Tsushima_DIRECTORS_CUT/',steamAppId: '2215430'),
+  GameEntry('Horizon Forbidden West Complete Edition','Action RPG','PC / PlayStation','Steam','https://store.steampowered.com/app/2420110/Horizon_Forbidden_West_Complete_Edition/',steamAppId: '2420110'),
+  GameEntry('The Last of Us Part I','Action Adventure','PC / PlayStation','Steam','https://store.steampowered.com/app/1888930/The_Last_of_Us_Part_I/',steamAppId: '1888930'),
+  GameEntry('STAR WARS Jedi: Survivor','Action Adventure','PC / PlayStation / Xbox','Steam','https://store.steampowered.com/app/1774580/STAR_WARS_Jedi_Survivor/',steamAppId: '1774580'),
+  GameEntry('Resident Evil 4','Horror / Action','PC / PlayStation / Xbox','Steam','https://store.steampowered.com/app/2050650/Resident_Evil_4/',steamAppId: '2050650'),
+  GameEntry('Monster Hunter Wilds','Action RPG','PC / PlayStation / Xbox','Steam','https://store.steampowered.com/app/2246340/Monster_Hunter_Wilds/',steamAppId: '2246340'),
+  GameEntry('Forza Horizon 5','Racing','PC / Xbox','Steam','https://store.steampowered.com/app/1551360/Forza_Horizon_5/',steamAppId: '1551360'),
+  GameEntry('The Witcher 3: Wild Hunt','Open World RPG','PC / PlayStation / Xbox','Steam','https://store.steampowered.com/app/292030/The_Witcher_3_Wild_Hunt/',steamAppId: '292030'),
+  GameEntry('Sekiro: Shadows Die Twice','Action Adventure','PC / PlayStation / Xbox','Steam','https://store.steampowered.com/app/814380/Sekiro_Shadows_Die_Twice/',steamAppId: '814380'),
+  GameEntry('Black Myth: Wukong','Action RPG','PC / PlayStation','Steam','https://store.steampowered.com/app/2358720/Black_Myth_Wukong/',steamAppId: '2358720'),
+  GameEntry('Final Fantasy VII Remake Intergrade','RPG','PC / PlayStation','Steam','https://store.steampowered.com/app/1462040/FINAL_FANTASY_VII_REMAKE_INTERGRADE/',steamAppId: '1462040'),
+
   GameEntry('PUBG Mobile','Battle Royale','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.tencent.ig',free:true,packageName: 'com.tencent.ig'),
   GameEntry('Call of Duty: Mobile','FPS / Battle Royale','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.activision.callofduty.shooter',free:true,packageName: 'com.activision.callofduty.shooter'),
   GameEntry('Garena Free Fire','Battle Royale','Mobile','Google Play','https://play.google.com/store/apps/details?id=com.dts.freefireth',free:true,packageName: 'com.dts.freefireth'),
@@ -108,11 +129,12 @@ const games = <GameEntry>[
 class NovaGameMedia {
   static final Map<String, Future<List<String>>> _cache = {};
   static Future<List<String>> images(GameEntry game) {
-    final id = game.steamAppId;
-    if (id == null) return Future.value(const <String>[]);
-    return _cache.putIfAbsent(id, () => _fetch(id));
+    final key = game.steamAppId ?? game.url;
+    return _cache.putIfAbsent(key, () => game.steamAppId != null
+        ? _fetchSteam(game.steamAppId!)
+        : _fetchOfficialPage(game.url));
   }
-  static Future<List<String>> _fetch(String id) async {
+  static Future<List<String>> _fetchSteam(String id) async {
     try {
       final uri = Uri.https('store.steampowered.com', '/api/appdetails',
           {'appids': id, 'l': 'english'});
@@ -120,9 +142,7 @@ class NovaGameMedia {
       if (response.statusCode != 200) return const [];
       final root = jsonDecode(response.body) as Map<String, dynamic>;
       final entry = root[id];
-      if (entry is! Map || entry['success'] != true || entry['data'] is! Map) {
-        return const [];
-      }
+      if (entry is! Map || entry['success'] != true || entry['data'] is! Map) return const [];
       final data = entry['data'] as Map;
       final urls = <String>[];
       final header = data['header_image'];
@@ -132,16 +152,34 @@ class NovaGameMedia {
         for (final shot in shots) {
           if (shot is Map) {
             final url = shot['path_full'];
-            if (url is String && url.startsWith('https://') && !urls.contains(url)) {
-              urls.add(url);
-            }
+            if (url is String && url.startsWith('https://') && !urls.contains(url)) urls.add(url);
           }
         }
       }
       return urls;
-    } catch (_) {
+    } catch (_) { return const []; }
+  }
+  static Future<List<String>> _fetchOfficialPage(String pageUrl) async {
+    try {
+      final uri = Uri.parse(pageUrl);
+      final response = await http.get(uri, headers: {'User-Agent': 'Mozilla/5.0 NOVACloudGaming'})
+          .timeout(const Duration(seconds: 15));
+      if (response.statusCode < 200 || response.statusCode >= 400) return const [];
+      final tags = RegExp(r'<meta\\b[^>]*>', caseSensitive: false).allMatches(response.body);
+      for (final tag in tags) {
+        final value = tag.group(0)!;
+        final property = RegExp(r'''(?:property|name)\\s*=\\s*["'](?:og:image|twitter:image)["']''',
+            caseSensitive: false).hasMatch(value);
+        if (!property) continue;
+        final match = RegExp(r'''content\\s*=\\s*["']([^"']+)["']''',
+            caseSensitive: false).firstMatch(value);
+        if (match == null) continue;
+        final raw = match.group(1)!.replaceAll('&amp;', '&');
+        final image = uri.resolve(raw);
+        if (image.scheme == 'https') return [image.toString()];
+      }
       return const [];
-    }
+    } catch (_) { return const []; }
   }
 }
 
