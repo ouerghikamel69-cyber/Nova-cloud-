@@ -28,8 +28,8 @@ class NovaUhdReconstruction {
     final watch = Stopwatch()..start();
 
     int channel(int x, int y, int c) =>
-        input[(y.clamp(0, height - 1) * width +
-            x.clamp(0, width - 1)) * 4 + c];
+        input[(y.clamp(0, height - 1).toInt() * width +
+            x.clamp(0, width - 1).toInt()) * 4 + c];
 
     for (var y = 0; y < outHeight; y++) {
       final sy = (y + 0.5) * 0.5 - 0.5;
@@ -48,7 +48,7 @@ class NovaUhdReconstruction {
           final top = p00 + (p10 - p00) * fx;
           final bottom = p01 + (p11 - p01) * fx;
           output[dst + c] =
-              (top + (bottom - top) * fy).round().clamp(0, 255);
+              (top + (bottom - top) * fy).round().clamp(0, 255).toInt();
         }
         output[dst + 3] = 255;
       }
