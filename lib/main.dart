@@ -1003,10 +1003,13 @@ class NovaGameDetailsPage extends StatefulWidget {
     required this.onLaunch, required this.onPurchase, required this.onInstall});
   @override State<NovaGameDetailsPage> createState() => _NovaGameDetailsPageState();
 }
+
 class _NovaGameDetailsPageState extends State<NovaGameDetailsPage> {
   String profile = 'جهاز متوسط', status = 'اختر إعداداً واحفظ ملف Booster لهذه اللعبة.';
-  double fps = 60, scale = .85; bool autoResolution = true, saving = false;
+  double fps = 60, scale = .85;
+  bool autoResolution = true, saving = false;
   String get gameKey => widget.game.name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_');
+
   Future<void> _save() async {
     setState(() { saving = true; status = 'يفحص الجهاز ويحفظ الملف...'; });
     try {
@@ -1016,82 +1019,206 @@ class _NovaGameDetailsPageState extends State<NovaGameDetailsPage> {
         autoResolution: autoResolution, framePacing: true);
       await NovaSmartEngine.saveGameProfile(gameKey, policy);
       if (!mounted) return;
-      setState(() { saving = false; status = 'تم حفظ ملف اللعبة • ${policy['targetFps']} FPS • ${(policy['renderScale'] as num).toStringAsFixed(2)}x • ${policy['reason']}'; });
-    } catch (e) { if (mounted) setState(() { saving = false; status = 'تعذر الحفظ: $e'; }); }
+      setState(() { saving = false; status = 'تم حفظ ملف اللعبة • \${policy['targetFps']} FPS • \${(policy['renderScale'] as num).toStringAsFixed(2)}x • \${policy['reason']}'; });
+    } catch (e) {
+      if (mounted) setState(() { saving = false; status = 'تعذر الحفظ: $e'; });
+    }
   }
-  @override Widget build(BuildContext context) => Directionality(textDirection: TextDirection.rtl,
-    child: Scaffold(appBar: AppBar(title: Text(widget.game.name)),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        NovaGameGallery(game: widget.game),
-        const SizedBox(height: 14),
-        Text(widget.game.name, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
-        Text('${widget.game.genre} • ${widget.game.platform} • ${widget.game.store}', style: const TextStyle(color: Colors.white70)),
-        const SizedBox(height: 16),
-        if (widget.game.steamAppId != null) ...[
-          FilledButton.icon(
-            onPressed: widget.onPurchase,
-            icon: const Icon(Icons.shopping_cart_checkout),
-            label: const Text('شراء / فتح صفحة Steam الرسمية'),
+
+  Widget _sectionTitle(String title, {IconData? icon}) => Row(children: [
+    if (icon != null) ...[Icon(icon, color: cyan, size: 20), const SizedBox(width: 8)],
+    Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+  ]);
+
+  Widget _infoCell(String label, String value) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(label, style: const TextStyle(color: Colors.white54, fontSize: 12)),
+      const SizedBox(height: 4),
+      Text(value, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+    ]);
+
+  Widget _frgtStatus(IconData icon, String title, String value, {bool active = false}) =>
+    Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Row(children: [
+      Icon(icon, color: active ? Colors.lightGreenAccent : Colors.white54, size: 20),
+      const SizedBox(width: 10),
+      Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w600))),
+      Text(value, style: TextStyle(color: active ? Colors.lightGreenAccent : Colors.orangeAccent,
+        fontSize: 12, fontWeight: FontWeight.w700)),
+    ]));
+
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.ltr,
+    child: Scaffold(
+      backgroundColor: const Color(0xFF090A0F),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF090A0F),
+        title: const Text('NOVA CLOUD', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.2)),
+        leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => Navigator.maybePop(context)),
+      ),
+      body: Stack(children: [
+        Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
+          gradient: RadialGradient(center: const Alignment(0, -.35), radius: 1.2,
+            colors: [violet.withOpacity(.18), const Color(0xFF090A0F), Colors.black],
+            stops: const [0, .55, 1])))),
+        ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 28), children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(22),
+            child: Stack(children: [
+              SizedBox(height: 250, width: double.infinity, child: NovaGameGallery(game: widget.game)),
+              Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(
+                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                  colors: [Colors.black.withOpacity(.35), Colors.transparent, Colors.black.withOpacity(.45)])))),
+              Positioned(top: 14, left: 14, child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(color: Colors.black.withOpacity(.6), borderRadius: BorderRadius.circular(20)),
+                child: const Text('NOVA GAME GALLERY', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1)))),
+              Positioned(bottom: 14, right: 14, child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                decoration: BoxDecoration(color: Colors.black.withOpacity(.65), borderRadius: BorderRadius.circular(20)),
+                child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(Icons.photo_library_outlined, size: 15, color: cyan),
+                  SizedBox(width: 6), Text('Gallery', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+                ]))),
+            ]),
           ),
+          const SizedBox(height: 22),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(widget.game.name, style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w900, height: 1.15)),
+              const SizedBox(height: 8),
+              Text('\${widget.game.genre}  •  \${widget.game.platform}',
+                style: const TextStyle(color: Colors.white70, fontSize: 13)),
+              const SizedBox(height: 10),
+              Wrap(spacing: 7, runSpacing: 7, children: [
+                _tag(widget.game.free ? 'FREE TO PLAY' : 'STORE TITLE', cyan),
+                _tag(widget.game.store, violet),
+              ]),
+            ])),
+            const SizedBox(width: 8),
+            const Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Text('NOVA', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: cyan)),
+              Text('GAME HUB', style: TextStyle(color: Colors.white54, fontSize: 10, letterSpacing: 1.3)),
+            ]),
+          ]),
+          const SizedBox(height: 20),
+          Card(
+            color: Colors.white.withOpacity(.055),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20),
+              side: BorderSide(color: Colors.white.withOpacity(.10))),
+            child: Padding(padding: const EdgeInsets.all(16), child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start, children: [
+                _sectionTitle('PC Game Engine', icon: Icons.desktop_windows_outlined),
+                const SizedBox(height: 14),
+                Row(children: [
+                  Expanded(child: _infoCell('Platform', widget.game.platform)),
+                  Expanded(child: _infoCell('Store / Publisher', widget.game.store)),
+                ]),
+                const SizedBox(height: 14),
+                Row(children: [
+                  Expanded(child: _infoCell('Game type', widget.game.genre)),
+                  Expanded(child: _infoCell('Availability', widget.game.free ? 'Free' : 'Store purchase')),
+                ]),
+              ]))),
+          const SizedBox(height: 18),
+          Card(
+            color: const Color(0xFF101A20),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20),
+              side: BorderSide(color: cyan.withOpacity(.25))),
+            child: Padding(padding: const EdgeInsets.all(16), child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start, children: [
+                _sectionTitle('NOVA FRGT ENGINE', icon: Icons.memory),
+                const SizedBox(height: 4),
+                const Text('Graphics capability status', style: TextStyle(color: Colors.white54, fontSize: 12)),
+                const SizedBox(height: 8),
+                _frgtStatus(Icons.auto_awesome, 'CPU frame interpolation reference', 'Prototype available', active: true),
+                _frgtStatus(Icons.bolt, 'GPU Frame Generation', 'Integration in progress'),
+                _frgtStatus(Icons.radar, 'Ray Tracing runtime', 'Not enabled yet'),
+                _frgtStatus(Icons.high_quality, 'AI UHD reconstruction', 'Safe fallback only'),
+                const Divider(color: Colors.white12, height: 18),
+                const Text('تُعرض الميزات حسب حالة التنفيذ الفعلية. لا يتم تفعيل ميزات GPU أو Ray Tracing أو AI UHD على لعبة خارجية دون دعم واختبار متوافقين.',
+                  textDirection: TextDirection.rtl,
+                  style: TextStyle(color: Colors.white60, fontSize: 11, height: 1.5)),
+              ]))),
+          const SizedBox(height: 20),
+          _sectionTitle('Game Introduction', icon: Icons.info_outline),
           const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: widget.onInstall,
-            icon: const Icon(Icons.download_for_offline),
-            label: const Text('تثبيت عبر عميل Steam'),
-          ),
-          const SizedBox(height: 8),
-          FilledButton.tonalIcon(
-            onPressed: widget.onLaunch,
-            icon: const Icon(Icons.play_arrow),
-            label: const Text('تشغيل اللعبة'),
-          ),
-        ] else ...[
-          FilledButton.icon(
-            onPressed: widget.onInstall,
-            icon: const Icon(Icons.download),
-            label: const Text('تنزيل / تثبيت من المتجر الرسمي'),
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: widget.onLaunch,
-            icon: const Icon(Icons.open_in_new),
-            label: const Text('فتح اللعبة / المصدر الرسمي'),
-          ),
-        ],
-        const SizedBox(height: 16),
-        Card(color: panel, child: const Padding(
-          padding: EdgeInsets.all(12),
-          child: Text(
-            'الأمان: NOVA لا يجمع كلمة مرور Steam أو بيانات الدفع. شراء الألعاب يتم في واجهة Steam الرسمية، والتثبيت يتم بواسطة عميل Steam بعد تسجيل الدخول وامتلاك الترخيص. ألعاب الكمبيوتر لا تُثبّت على Android.',
-            style: TextStyle(color: Colors.orangeAccent, fontSize: 12),
-          ),
-        )),
-        Card(color: panel, child: Padding(padding: const EdgeInsets.all(16), child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Row(children: [Icon(Icons.speed, color: cyan), SizedBox(width: 8),
-              Text('NOVA BOOSTER لهذه اللعبة', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17))]),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(value: profile, decoration: const InputDecoration(labelText: 'ملف الأداء'),
-              items: const [
-                DropdownMenuItem(value: 'جهاز ضعيف', child: Text('ضعيف • أولوية السلاسة')),
-                DropdownMenuItem(value: 'جهاز متوسط', child: Text('متوسط • متوازن')),
-                DropdownMenuItem(value: 'NOVA ULTRA', child: Text('ULTRA • حسب دعم الجهاز')),
-              ], onChanged: (v) => setState(() => profile = v ?? profile)),
+          Text('\${widget.game.name} — \${widget.game.genre}. افتح صفحة الناشر الرسمية لمعرفة تفاصيل الإصدار والمتطلبات والتحديثات المتاحة.',
+            textDirection: TextDirection.rtl,
+            style: const TextStyle(color: Colors.white70, height: 1.7, fontSize: 14)),
+          const SizedBox(height: 20),
+          Card(color: panel, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            child: Padding(padding: const EdgeInsets.all(16), child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start, children: [
+                _sectionTitle('NOVA BOOSTER', icon: Icons.speed),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  value: profile, decoration: const InputDecoration(labelText: 'Performance profile'),
+                  items: const [
+                    DropdownMenuItem(value: 'جهاز ضعيف', child: Text('LOW • Smoothness first')),
+                    DropdownMenuItem(value: 'جهاز متوسط', child: Text('BALANCED • Recommended')),
+                    DropdownMenuItem(value: 'NOVA ULTRA', child: Text('ULTRA • Device dependent')),
+                  ], onChanged: (v) => setState(() => profile = v ?? profile)),
+                const SizedBox(height: 8),
+                Text('Target FPS: \${fps.round()}'),
+                Slider(value: fps, min: 30, max: 120, divisions: 9,
+                  onChanged: (v) => setState(() => fps = v)),
+                Text('Render scale: \${(scale * 100).round()}%'),
+                Slider(value: scale, min: .5, max: 1, divisions: 10,
+                  onChanged: (v) => setState(() => scale = v)),
+                SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('Smart resolution'),
+                  value: autoResolution, onChanged: (v) => setState(() => autoResolution = v)),
+                FilledButton.icon(onPressed: saving ? null : _save,
+                  icon: const Icon(Icons.save), label: Text(saving ? 'Saving...' : 'Save game profile')),
+                const SizedBox(height: 8),
+                Text(status, style: const TextStyle(color: cyan, fontSize: 12)),
+                const SizedBox(height: 6),
+                const Text('يُحفظ هذا كملف إعدادات داخل NOVA. لا يغيّر تلقائياً إعدادات لعبة خارجية دون تكامل رسمي.',
+                  textDirection: TextDirection.rtl,
+                  style: TextStyle(color: Colors.orangeAccent, fontSize: 11, height: 1.5)),
+              ]))),
+          const SizedBox(height: 18),
+          if (widget.game.steamAppId != null) ...[
+            OutlinedButton.icon(onPressed: widget.onPurchase,
+              icon: const Icon(Icons.storefront), label: const Text('Open official Steam page')),
             const SizedBox(height: 8),
-            Text('هدف الإطارات: ${fps.round()} FPS'),
-            Slider(value: fps, min: 30, max: 120, divisions: 9, onChanged: (v) => setState(() => fps = v)),
-            Text('مقياس التصيير: ${(scale * 100).round()}%'),
-            Slider(value: scale, min: .5, max: 1, divisions: 10, onChanged: (v) => setState(() => scale = v)),
-            SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('الدقة الذكية'),
-              value: autoResolution, onChanged: (v) => setState(() => autoResolution = v)),
-            FilledButton.icon(onPressed: saving ? null : _save, icon: const Icon(Icons.save),
-              label: Text(saving ? 'جارٍ الحفظ...' : 'حفظ Booster لهذه اللعبة')),
-            const SizedBox(height: 8), Text(status, style: const TextStyle(color: cyan, fontSize: 12)),
-            const SizedBox(height: 6),
-            const Text('الملف يُحفظ داخل NOVA كتوصية أداء؛ لا يغيّر تلقائياً إعدادات الرسوم داخل ألعاب خارجية دون تكامل رسمي خاص بها.',
-              style: TextStyle(color: Colors.orangeAccent, fontSize: 11)),
-          ]))),
-      ])));
+            OutlinedButton.icon(onPressed: widget.onInstall,
+              icon: const Icon(Icons.download), label: const Text('Install through Steam client')),
+          ] else ...[
+            OutlinedButton.icon(onPressed: widget.onInstall,
+              icon: const Icon(Icons.open_in_new), label: const Text('Open official publisher / store')),
+          ],
+          const SizedBox(height: 82),
+        ]),
+      ]),
+      bottomNavigationBar: SafeArea(
+        minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        child: Row(children: [
+          Container(width: 54, height: 54,
+            decoration: BoxDecoration(color: panel, borderRadius: BorderRadius.circular(16)),
+            child: const Icon(Icons.grid_view_rounded, color: Colors.white70)),
+          const SizedBox(width: 12),
+          Expanded(child: SizedBox(height: 54, child: FilledButton.icon(
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFF087DBD),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              elevation: 5),
+            onPressed: widget.onLaunch,
+            icon: const Icon(Icons.play_arrow_rounded, size: 25),
+            label: const Text('PLAY', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: 1)),
+          ))),
+        ]),
+      ),
+    ),
+  );
+
+  Widget _tag(String label, Color color) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+    decoration: BoxDecoration(color: color.withOpacity(.14), borderRadius: BorderRadius.circular(9),
+      border: Border.all(color: color.withOpacity(.28))),
+    child: Text(label, style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w800)),
+  );
 }
 
 extension ChoiceChipWidget on ChoiceChip { Widget toWidget() => this; }
