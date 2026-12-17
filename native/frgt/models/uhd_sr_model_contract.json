@@ -1,0 +1,20 @@
+{
+  "name": "NOVA FRGT UHD SR",
+  "version": 1,
+  "architecture": "2x residual CNN",
+  "input": "RGBA8 image",
+  "output": "RGBA8 image at 2x width and 2x height",
+  "precision": "float32",
+  "hidden_channels": 16,
+  "input_features": 7,
+  "kernel": "3x3",
+  "weight_layout": {
+    "conv1_weights": 1008,
+    "conv1_bias": 16,
+    "conv2_weights": 48,
+    "conv2_bias": 3
+  },
+  "trained_weights_included": false,
+  "runtime_enabled": false,
+  "note": "A trained, validated model is required. Do not dispatch with placeholder or untrusted weights."
+}
