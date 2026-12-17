@@ -70,6 +70,33 @@ void main() {
     expect(result.frame[(width * height - 1) * 4 + 3], 255);
   });
 
+  test('detects a hard scene cut and uses zero-motion crossfade', () {
+    const width = 8;
+    const height = 8;
+    final a = Uint8List(width * height * 4);
+    final b = Uint8List(width * height * 4);
+    for (var i = 0; i < width * height; i++) {
+      a[i * 4] = 0;
+      a[i * 4 + 1] = 0;
+      a[i * 4 + 2] = 0;
+      a[i * 4 + 3] = 255;
+      b[i * 4] = 255;
+      b[i * 4 + 1] = 255;
+      b[i * 4 + 2] = 255;
+      b[i * 4 + 3] = 255;
+    }
+
+    final result = const NovaFrgtEngine().generateMidpoint(
+      frameA: a, frameB: b, width: width, height: height,
+    );
+
+    expect(result.isSceneCut, isTrue);
+    expect(result.sceneChangeScore, 1);
+    expect(result.motionVectors.every((v) => v.dx == 0 && v.dy == 0), isTrue);
+    expect(result.frame[0], 128);
+    expect(result.frame[3], 255);
+  });
+
   test('rejects mismatched frame buffers', () {
     expect(
       () => const NovaFrgtEngine().generateMidpoint(
