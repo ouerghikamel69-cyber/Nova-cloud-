@@ -20,6 +20,7 @@ bool has_extension(const std::vector<VkExtensionProperties>& extensions,
 std::vector<std::string>
 VulkanRayTracingCapabilities::missing_requirements() const {
   std::vector<std::string> missing;
+  if (!vulkan_1_2_or_newer) missing.emplace_back("Vulkan 1.2 or newer");
   if (!extension_ray_tracing_pipeline) missing.emplace_back("VK_KHR_ray_tracing_pipeline");
   if (!extension_acceleration_structure) missing.emplace_back("VK_KHR_acceleration_structure");
   if (!extension_deferred_host_operations) missing.emplace_back("VK_KHR_deferred_host_operations");
@@ -51,14 +52,21 @@ VulkanRayTracingCapabilities query_ray_tracing_capabilities(
   }
 
   VulkanRayTracingCapabilities caps;
+  VkPhysicalDeviceProperties properties{};
+  vkGetPhysicalDeviceProperties(physical_device, &properties);
+  caps.vulkan_1_2_or_newer = VK_VERSION_MAJOR(properties.apiVersion) > 1 ||
+      (VK_VERSION_MAJOR(properties.apiVersion) == 1 &&
+       VK_VERSION_MINOR(properties.apiVersion) >= 2);
   caps.extension_ray_tracing_pipeline =
       has_extension(extensions, VK_KHR_RAY_TRACING_PIPELINE_EXTENSION_NAME);
   caps.extension_acceleration_structure =
       has_extension(extensions, VK_KHR_ACCELERATION_STRUCTURE_EXTENSION_NAME);
   caps.extension_deferred_host_operations =
       has_extension(extensions, VK_KHR_DEFERRED_HOST_OPERATIONS_EXTENSION_NAME);
-  caps.extension_buffer_device_address =
+  caps.extension_buffer_device_address = caps.vulkan_1_2_or_newer ||
       has_extension(extensions, VK_KHR_BUFFER_DEVICE_ADDRESS_EXTENSION_NAME);
+
+  if (!caps.vulkan_1_2_or_newer) return caps;
 
   VkPhysicalDeviceRayTracingPipelineFeaturesKHR ray_features{
       VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_TRACING_PIPELINE_FEATURES_KHR};
