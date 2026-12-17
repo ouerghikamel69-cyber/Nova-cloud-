@@ -1,5 +1,6 @@
 #include "vulkan_capabilities.hpp"
 
+#include <algorithm>
 #include <cassert>
 #include <string>
 #include <vector>
