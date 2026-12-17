@@ -570,7 +570,7 @@ class _NovaHomeState extends State<NovaHome> {
           style: TextStyle(color: Color(0xFF8DEBFF), fontSize: 11, fontWeight: FontWeight.bold)),
         const SizedBox(height: 12),
         _frgtFeature(Icons.movie_filter, 'Frame Generation',
-          'نموذج CPU مرجعي يولّد إطاراً وسيطاً من صورتين؛ لم يُربط بعد بألعاب حقيقية أو GPU لحظي.'),
+          'توليد إطار وسيط على CPU مع تقدير حركة أمامي/عكسي وقياس الثقة؛ GPU والألعاب الخارجية غير مربوطين بعد.'),
         _frgtFeature(Icons.blur_on, 'Ray Tracing',
           'مسار تطوير لمحرك NOVA؛ غير منفّذ كعارض أشعة حتى الآن ويتطلب GPU وواجهات مدعومة.'),
         _frgtFeature(Icons.high_quality, 'Graphics Quality',
@@ -652,6 +652,8 @@ class _NovaHomeState extends State<NovaHome> {
         frgtDemoStatus = 'نجح اختبار Frame Generation المرجعي: ' + result.width.toString() + '×' + result.height.toString() +
           ' • إطار وسيط مولّد: ' + result.generatedFrames.toString() +
           ' • متجهات الحركة: ' + result.motionVectors.length.toString() +
+          ' • ثقة الحركة: ' + (result.averageMotionConfidence * 100).toStringAsFixed(1) + '%' +
+          ' • كتل احتياطية: ' + result.lowConfidenceBlocks.toString() +
           ' • زمن المعالجة: ' + (result.processingTime.inMicroseconds / 1000.0).toStringAsFixed(2) + ' ms' +
           ' • المعالج: ' + result.backend +
           '. هذا اختبار صور داخل NOVA، وليس التقاطاً مباشراً من لعبة.';
