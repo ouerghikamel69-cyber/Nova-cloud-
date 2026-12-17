@@ -1,0 +1,44 @@
+# NOVA FRGT — proprietary graphics technology
+
+NOVA FRGT means **Frame Generation, Ray Tracing and Graphics Quality**. The
+implementation in this repository is NOVA-authored code. Ownership of the
+repository code does not imply patent exclusivity over the underlying ideas.
+
+## First implementation milestone
+
+`lib/engine/nova_frgt_engine.dart` contains a CPU reference implementation:
+- accepts two RGBA frames from a NOVA-owned rendering pipeline;
+- estimates block motion using sum-of-absolute-differences search;
+- warps and blends the two frames to synthesize a midpoint;
+- returns the generated frame, motion vectors and processing duration.
+
+This is a real frame interpolation prototype, not yet a real-time game feature.
+It is not connected to third-party game capture, desktop overlays, Android
+surface capture, or a GPU compute backend. CPU block matching is intentionally
+a correctness/reference path and is not expected to reach 4K/120 FPS.
+
+## Platform roadmap
+
+1. Validate image quality, motion-vector correctness, scene cuts and occlusion.
+2. Add a GPU compute backend for Windows (Direct3D 12 initially, Vulkan as an
+   alternative) and Android (Vulkan where supported).
+3. Integrate with a NOVA-owned renderer so the engine receives consecutive
+   frames and motion/depth data directly.
+4. Add optional, permission-based desktop capture integration on Windows.
+   External-game support must be tested per graphics API and anti-cheat policy;
+   no injection or anti-cheat bypass is part of this project.
+5. Develop NOVA-owned ray tracing and graphics-quality modules. Hardware
+   acceleration is available only where the GPU/API supports it; software
+   fallback is a separate, slower mode.
+6. Measure base FPS, generated FPS, displayed FPS, latency, GPU load and
+   thermal behavior independently. Never present generated frames as native
+   rendered frames.
+
+## Current status
+
+- CPU midpoint interpolation: implemented as a reference prototype.
+- Windows GPU real-time backend: not implemented.
+- Android GPU real-time backend: not implemented.
+- Third-party game integration: not implemented.
+- Ray tracing renderer: not implemented.
+- 4K/120 FPS capability: not claimed; depends on hardware and measured results.
