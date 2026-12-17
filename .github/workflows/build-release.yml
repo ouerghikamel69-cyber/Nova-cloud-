@@ -27,10 +27,10 @@ jobs:
         run: python .github/scripts/configure_android_firebase.py
       - name: Configure release signing (when repository secrets are supplied)
         env:
-          NOVA_ANDROID_KEYSTORE_BASE64: ${{ secrets.NOVA_ANDROID_KEYSTORE_BASE64 }}
-          NOVA_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.NOVA_ANDROID_KEYSTORE_PASSWORD }}
-          NOVA_ANDROID_KEY_ALIAS: ${{ secrets.NOVA_ANDROID_KEY_ALIAS }}
-          NOVA_ANDROID_KEY_PASSWORD: ${{ secrets.NOVA_ANDROID_KEY_PASSWORD }}
+          NOVA_ANDROID_KEYSTORE_BASE64: ${{ secrets.NOVA_ANDROID_KEYSTORE_BASE64 || secrets.NOVA_KEYSTORE_BASE64 }}
+          NOVA_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.NOVA_ANDROID_KEYSTORE_PASSWORD || secrets.NOVA_KEYSTORE_PASSWORD }}
+          NOVA_ANDROID_KEY_ALIAS: ${{ secrets.NOVA_ANDROID_KEY_ALIAS || secrets.NOVA_KEY_ALIAS }}
+          NOVA_ANDROID_KEY_PASSWORD: ${{ secrets.NOVA_ANDROID_KEY_PASSWORD || secrets.NOVA_KEY_PASSWORD }}
         run: python .github/scripts/configure_android_signing.py
       - name: Install NOVA Android device bridge
         run: |
