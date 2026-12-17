@@ -46,14 +46,19 @@ jobs:
           NOVA_KEYSTORE_PASSWORD: ${{ secrets.NOVA_ANDROID_KEYSTORE_PASSWORD }}
           NOVA_KEY_ALIAS: ${{ secrets.NOVA_ANDROID_KEY_ALIAS }}
           NOVA_KEY_PASSWORD: ${{ secrets.NOVA_ANDROID_KEY_PASSWORD }}
-        run: flutter build apk --release --dart-define=NOVA_API_BASE_URL=${{ vars.NOVA_API_BASE_URL }}
+        run: |
+          if [ "$NOVA_APK_SIGNING" = "signed" ]; then
+            flutter build apk --release --dart-define=NOVA_API_BASE_URL=${{ vars.NOVA_API_BASE_URL }}
+          else
+            flutter build apk --debug --dart-define=NOVA_API_BASE_URL=${{ vars.NOVA_API_BASE_URL }}
+          fi
       - name: Verify signed APK
         if: env.NOVA_APK_SIGNING == 'signed'
         run: apksigner verify --verbose build/app/outputs/flutter-apk/app-release.apk
       - uses: actions/upload-artifact@v4
         with:
           name: nova-cloud-android-${{ env.NOVA_APK_SIGNING }}-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: ${{ env.NOVA_APK_OUTPUT }}
           if-no-files-found: error
 
   web:
