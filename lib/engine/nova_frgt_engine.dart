@@ -36,8 +36,8 @@ class NovaFrgtEngine {
       for (var bx = 0; bx < columns; bx++) {
         final x0 = bx * blockSize;
         final y0 = by * blockSize;
-        final x1 = (x0 + blockSize).clamp(0, width);
-        final y1 = (y0 + blockSize).clamp(0, height);
+        final x1 = (x0 + blockSize).clamp(0, width).toInt();
+        final y1 = (y0 + blockSize).clamp(0, height).toInt();
         var bestDx = 0;
         var bestDy = 0;
         var bestSad = 0x7fffffff;
@@ -81,7 +81,7 @@ class NovaFrgtEngine {
         final offset = (y * width + x) * 4;
         for (var channel = 0; channel < 3; channel++) {
           output[offset + channel] =
-              ((fromA[channel] + fromB[channel]) * 0.5).round().clamp(0, 255);
+              ((fromA[channel] + fromB[channel]) * 0.5).round().clamp(0, 255).toInt();
         }
         output[offset + 3] = 255;
       }
@@ -123,7 +123,7 @@ class NovaFrgtEngine {
       final p11 = frame[(y1 * width + x1) * 4 + c].toDouble();
       final top = p00 + (p10 - p00) * fx;
       final bottom = p01 + (p11 - p01) * fx;
-      result[c] = top + (bottom - top) * fy;
+      result[c] = (top + (bottom - top) * fy).toDouble();
     }
     return result;
   }
