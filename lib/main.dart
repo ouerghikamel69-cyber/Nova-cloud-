@@ -9,7 +9,6 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:http/http.dart' as http;
 import 'engine/nova_engine.dart';
 import 'engine/nova_smart_engine.dart';
-import 'engine/nova_frgt_engine.dart';
 import 'stores/store_web_view.dart';
 import 'social/nova_discord_hub.dart';
 
