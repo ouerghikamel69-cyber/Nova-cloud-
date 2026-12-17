@@ -2,7 +2,8 @@ name: NOVA GAMES Multi-platform Build
 
 concurrency:
   group: nova-cloud-${{ github.ref }}
-  cancel-in-progress: true
+  # Keep the active validation run; do not cancel it on rapid successive commits.
+  cancel-in-progress: false
 
 on:
   push:
