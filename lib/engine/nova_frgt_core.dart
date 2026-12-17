@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'nova_frgt_backend.dart';
+import 'nova_frgt_contracts.dart';
 import 'nova_frgt_engine.dart';
 
 /// Central entry point for all NOVA-owned graphics features.
@@ -50,7 +51,16 @@ class NovaFrgtCore {
     int searchRadius = 4,
   }) {
     if (!_enabled) {
-      throw StateError('NOVA FRGT is disabled by the user or safety policy.');
+      throw const NovaFrgtException(
+        NovaFrgtErrorCode.disabled,
+        'NOVA FRGT is disabled by the user or safety policy.',
+      );
+    }
+    if (blockSize <= 0 || searchRadius < 0) {
+      throw const NovaFrgtException(
+        NovaFrgtErrorCode.invalidParameter,
+        'Block size must be positive and search radius cannot be negative.',
+      );
     }
     securityPolicy.validateFrameInput(
       width: width,
@@ -97,16 +107,16 @@ class NovaFrgtSecurityPolicy {
     required int maxPixels,
   }) {
     if (!allowNOVAOwnedFrameBuffers) {
-      throw StateError('NOVA-owned frame processing is disabled by policy.');
+      throw const NovaFrgtException(
+        NovaFrgtErrorCode.disabled,
+        'NOVA-owned frame processing is disabled by policy.',
+      );
     }
-    if (width <= 0 || height <= 0 || width > maxPixels ~/ height) {
-      throw ArgumentError('Frame dimensions exceed the safe processing limit.');
-    }
-    final expectedBytes = width * height * 4;
-    if (previousFrame.length != expectedBytes ||
-        currentFrame.length != expectedBytes) {
-      throw ArgumentError('Frame buffers do not match the declared RGBA size.');
-    }
+    NovaFrgtFrameContract(width: width, height: height).validatePair(
+      previousFrame: previousFrame,
+      currentFrame: currentFrame,
+      maxPixels: maxPixels,
+    );
   }
 
   bool get permitsExternalCapture => allowExternalGameCapture &&
