@@ -1,9 +1,8 @@
 #include "vulkan_capabilities.hpp"
 
 #include <algorithm>
-#include <cassert>
+#include <iostream>
 #include <string>
-#include <vector>
 
 using nova::frgt::VulkanRayTracingCapabilities;
 
@@ -20,30 +19,37 @@ static VulkanRayTracingCapabilities complete_core_12() {
   return caps;
 }
 
-int main() {
-  // Vulkan 1.2 promotes buffer device address, SPIR-V 1.4 and float controls.
-  auto core12 = complete_core_12();
-  assert(core12.supported());
-  assert(core12.missing_requirements().empty());
+static bool require(bool condition, const char* message) {
+  if (!condition) std::cerr << "FAILED: " << message << '\\n';
+  return condition;
+}
 
-  // Vulkan 1.1 must advertise the KHR extension path for all promoted pieces.
+int main() {
+  bool ok = true;
+
+  auto core12 = complete_core_12();
+  ok &= require(core12.supported(), "Vulkan 1.2 promoted-feature path");
+  ok &= require(core12.missing_requirements().empty(),
+                "Vulkan 1.2 has no missing requirements");
+
   auto ext11 = complete_core_12();
   ext11.vulkan_1_2_or_newer = false;
   ext11.extension_buffer_device_address = true;
   ext11.extension_spirv_1_4 = true;
   ext11.extension_shader_float_controls = true;
-  assert(ext11.supported());
+  ok &= require(ext11.supported(), "Vulkan 1.1 KHR extension path");
 
-  // Missing a required extension must disable RT rather than optimistic enable.
   ext11.extension_acceleration_structure = false;
-  assert(!ext11.supported());
+  ok &= require(!ext11.supported(),
+                "missing acceleration structure extension disables RT");
   const auto missing = ext11.missing_requirements();
-  assert(std::find(missing.begin(), missing.end(),
-                   "VK_KHR_acceleration_structure") != missing.end());
+  ok &= require(std::find(missing.begin(), missing.end(),
+                          "VK_KHR_acceleration_structure") != missing.end(),
+                "missing extension is reported");
 
-  // Missing a required feature must also disable RT.
   auto no_feature = complete_core_12();
   no_feature.feature_ray_tracing_pipeline = false;
-  assert(!no_feature.supported());
-  return 0;
+  ok &= require(!no_feature.supported(),
+                "missing ray tracing pipeline feature disables RT");
+  return ok ? 0 : 1;
 }
