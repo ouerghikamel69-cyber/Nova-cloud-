@@ -34,7 +34,29 @@ if not all(values.values()):
 android = Path("android")
 app = android / "app"
 keystore = app / "nova-release.keystore"
-keystore.write_bytes(base64.b64decode(values["NOVA_ANDROID_KEYSTORE_BASE64"], validate=True))
+raw = "".join(values["NOVA_ANDROID_KEYSTORE_BASE64"].split())
+try:
+    raw += "=" * ((4 - len(raw) % 4) % 4)
+    keystore.write_bytes(base64.b64decode(raw, validate=True))
+except Exception as exc:
+    raise SystemExit("NOVA keystore secret is not valid Base64.") from exc
+keystore.chmod(0o600)
+
+import subprocess
+password = values["NOVA_ANDROID_KEYSTORE_PASSWORD"]
+alias = values["NOVA_ANDROID_KEY_ALIAS"]
+key_password = values["NOVA_ANDROID_KEY_PASSWORD"]
+for command, label in [
+    (["keytool", "-list", "-keystore", str(keystore), "-storepass", password], "Keystore/password"),
+    (["keytool", "-list", "-keystore", str(keystore), "-storepass", password, "-alias", alias], "Alias"),
+    (["keytool", "-certreq", "-alias", alias, "-keystore", str(keystore), "-storepass", password, "-keypass", key_password, "-file", str(keystore.with_suffix(".check.csr"))], "Private key/password"),
+]:
+    result = subprocess.run(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if result.returncode:
+        raise SystemExit(f"{label} validation failed; check the NOVA signing secrets.")
+check_csr = keystore.with_suffix(".check.csr")
+if check_csr.exists():
+    check_csr.unlink()
 gradle = next((app / name for name in ("build.gradle.kts", "build.gradle") if (app / name).exists()), None)
 if gradle is None:
     raise SystemExit("Android app Gradle file not found.")
