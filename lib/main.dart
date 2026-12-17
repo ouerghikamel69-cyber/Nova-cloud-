@@ -555,6 +555,46 @@ class _NovaHomeState extends State<NovaHome> {
     }
   }
 
+  Future<void> _purchaseGame(GameEntry game) async {
+    // Purchases stay inside the publisher's official storefront/client.
+    if (game.steamAppId != null) {
+      final clientUri = Uri.parse('steam://store/${game.steamAppId}');
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
+        final opened = await launchUrl(clientUri, mode: LaunchMode.externalApplication);
+        if (opened) return;
+      }
+      await openLink(game.url);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('أكمل الشراء داخل Steam الرسمي؛ لا تدخل كلمة مرور Steam داخل NOVA.')));
+      return;
+    }
+    await openLink(game.url);
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('أكمل التنزيل أو الشراء عبر المتجر الرسمي للناشر.')));
+  }
+
+  Future<void> _installGame(GameEntry game) async {
+    if (game.steamAppId != null) {
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
+        final opened = await launchUrl(Uri.parse('steam://install/${game.steamAppId}'),
+            mode: LaunchMode.externalApplication);
+        if (opened) {
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('تم إرسال طلب التثبيت إلى Steam. أكمل اختيار القرص والتثبيت في عميل Steam.')));
+          return;
+        }
+      }
+      await _purchaseGame(game);
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تثبيت ألعاب Steam للكمبيوتر يتطلب عميل Steam على Windows.')));
+      return;
+    }
+    // Android packages are installed only by Google Play / the publisher.
+    await openLink(game.url);
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('افتح صفحة المتجر الرسمي واضغط تثبيت هناك.')));
+  }
+
   String _gameProfileKey(GameEntry game) =>
       game.name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_');
 
@@ -565,7 +605,9 @@ class _NovaHomeState extends State<NovaHome> {
 
   void _openGame(GameEntry g) => Navigator.push(context, MaterialPageRoute(
     builder: (_) => NovaGameDetailsPage(game: g, coverUrl: _gameCoverUrl(g),
-      onLaunch: () => _playGame(g))));
+      onLaunch: () => _playGame(g),
+      onPurchase: () => _purchaseGame(g),
+      onInstall: () => _installGame(g))));
 
   Widget _gameTile(GameEntry g) => Card(
     color: panel, clipBehavior: Clip.antiAlias, margin: const EdgeInsets.only(top: 12),
@@ -610,7 +652,9 @@ class _NovaHomeState extends State<NovaHome> {
 
 class NovaGameDetailsPage extends StatefulWidget {
   final GameEntry game; final String coverUrl; final VoidCallback onLaunch;
-  const NovaGameDetailsPage({super.key, required this.game, required this.coverUrl, required this.onLaunch});
+  final VoidCallback onPurchase; final VoidCallback onInstall;
+  const NovaGameDetailsPage({super.key, required this.game, required this.coverUrl,
+    required this.onLaunch, required this.onPurchase, required this.onInstall});
   @override State<NovaGameDetailsPage> createState() => _NovaGameDetailsPageState();
 }
 class _NovaGameDetailsPageState extends State<NovaGameDetailsPage> {
@@ -637,8 +681,45 @@ class _NovaGameDetailsPageState extends State<NovaGameDetailsPage> {
         Text(widget.game.name, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
         Text('${widget.game.genre} • ${widget.game.platform} • ${widget.game.store}', style: const TextStyle(color: Colors.white70)),
         const SizedBox(height: 16),
-        FilledButton.icon(onPressed: widget.onLaunch, icon: const Icon(Icons.play_arrow), label: const Text('فتح اللعبة / المصدر الرسمي')),
+        if (widget.game.steamAppId != null) ...[
+          FilledButton.icon(
+            onPressed: widget.onPurchase,
+            icon: const Icon(Icons.shopping_cart_checkout),
+            label: const Text('شراء / فتح صفحة Steam الرسمية'),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: widget.onInstall,
+            icon: const Icon(Icons.download_for_offline),
+            label: const Text('تثبيت عبر عميل Steam'),
+          ),
+          const SizedBox(height: 8),
+          FilledButton.tonalIcon(
+            onPressed: widget.onLaunch,
+            icon: const Icon(Icons.play_arrow),
+            label: const Text('تشغيل اللعبة'),
+          ),
+        ] else ...[
+          FilledButton.icon(
+            onPressed: widget.onInstall,
+            icon: const Icon(Icons.download),
+            label: const Text('تنزيل / تثبيت من المتجر الرسمي'),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: widget.onLaunch,
+            icon: const Icon(Icons.open_in_new),
+            label: const Text('فتح اللعبة / المصدر الرسمي'),
+          ),
+        ],
         const SizedBox(height: 16),
+        Card(color: panel, child: const Padding(
+          padding: EdgeInsets.all(12),
+          child: Text(
+            'الأمان: NOVA لا يجمع كلمة مرور Steam أو بيانات الدفع. شراء الألعاب يتم في واجهة Steam الرسمية، والتثبيت يتم بواسطة عميل Steam بعد تسجيل الدخول وامتلاك الترخيص. ألعاب الكمبيوتر لا تُثبّت على Android.',
+            style: TextStyle(color: Colors.orangeAccent, fontSize: 12),
+          ),
+        )),
         Card(color: panel, child: Padding(padding: const EdgeInsets.all(16), child: Column(
           crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Row(children: [Icon(Icons.speed, color: cyan), SizedBox(width: 8),
