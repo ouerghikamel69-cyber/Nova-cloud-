@@ -1,6 +1,6 @@
 {
   "name": "NOVA FRGT UHD SR",
-  "version": 1,
+  "version": 2,
   "architecture": "2x residual CNN",
   "input": "RGBA8 image",
   "output": "RGBA8 image at 2x width and 2x height",
@@ -14,7 +14,14 @@
     "conv2_weights": 48,
     "conv2_bias": 3
   },
+  "minimum_weight_count": 1075,
+  "runtime_validation": [
+    "reject weight buffers shorter than 1075 float32 values",
+    "reject NaN or infinite activations",
+    "require output dimensions to equal input dimensions multiplied by two"
+  ],
+  "missing_or_invalid_weights": "per-pixel bilinear fallback; AI capability remains disabled",
   "trained_weights_included": false,
   "runtime_enabled": false,
-  "note": "A trained, validated model is required. Do not dispatch with placeholder or untrusted weights."
+  "note": "This is an inference-kernel contract only. A trained, licensed, benchmarked model and a native Vulkan runtime are required before enabling AI UHD."
 }
