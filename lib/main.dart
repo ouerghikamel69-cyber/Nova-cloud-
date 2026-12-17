@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'firebase_bootstrap.dart';
 import 'widgets/nova_auth_panel.dart';
 import 'widgets/nova_controller_panel.dart';
+import 'widgets/nova_settings_hub.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:http/http.dart' as http;
 import 'engine/nova_engine.dart';
@@ -367,7 +368,7 @@ class _NovaHomeState extends State<NovaHome> {
   }
   @override
   Widget build(BuildContext context) {
-    final pages = [_home(), _downloads(), _library(), const NovaControllerPanel(), _booster(), _stores(), _accounts(), const NovaDiscordHub()];
+    final pages = [_home(), _downloads(), _library(), const NovaControllerPanel(), _booster(), _stores(), _accounts(), const NovaDiscordHub(), const NovaSettingsHub()];
     return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
       extendBody: true,
       appBar: AppBar(
@@ -397,6 +398,7 @@ class _NovaHomeState extends State<NovaHome> {
           NavigationDestination(icon: Icon(Icons.storefront), label: 'المتاجر'),
           NavigationDestination(icon: Icon(Icons.link), label: 'الحسابات'),
           NavigationDestination(icon: Icon(Icons.forum_rounded), label: 'Discord'),
+          NavigationDestination(icon: Icon(Icons.settings_rounded), label: 'الإعدادات'),
         ]),
     ));
   }
@@ -407,44 +409,51 @@ class _NovaHomeState extends State<NovaHome> {
     child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 15, color: cyan), const SizedBox(width: 5), Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold))]),
   );
 
-  Widget _home() => ListView(padding: const EdgeInsets.all(16), children: [
-    Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(24),
-      border: Border.all(color: cyan.withOpacity(.38)),
-      gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
-        colors: [Color(0xDD21134B), Color(0xDD0B3547), Color(0xDD10172C)]),
-      boxShadow: [BoxShadow(color: violet.withOpacity(.16), blurRadius: 26, spreadRadius: 1)]),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Row(children: [
-          Icon(Icons.bolt, color: cyan, size: 20),
-          SizedBox(width: 6),
-          Text('NOVA NEXT-GEN PLATFORM', style: TextStyle(color: cyan, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+  Widget _home() => ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 110), children: [
+    Container(height: 250, padding: const EdgeInsets.all(22), decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(28), border: Border.all(color: cyan.withOpacity(.35)),
+      gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF30205F), Color(0xFF102D45), Color(0xFF080D19)]),
+      boxShadow: [BoxShadow(color: violet.withOpacity(.22), blurRadius: 30, spreadRadius: 1)]),
+      child: Stack(children: [
+        Positioned(left: -8, bottom: -28, child: Icon(Icons.sports_esports_rounded, size: 175, color: Colors.white.withOpacity(.055))),
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Row(children: [Icon(Icons.hexagon_rounded, color: cyan), SizedBox(width: 7), Text('NOVA NEXT-GEN GAMING HUB', style: TextStyle(color: cyan, fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.w900))]),
+          const Spacer(), const Text('عالمك. ألعابك.\nتجربتك.', style: TextStyle(fontSize: 31, height: 1.08, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 8), const Text('كل مكتباتك وأدوات اللعب في واجهة واحدة.', style: TextStyle(color: Colors.white70)),
+          const SizedBox(height: 15), Wrap(spacing: 8, runSpacing: 8, children: [
+            FilledButton.icon(onPressed: () => setState(() => tab = 2), icon: const Icon(Icons.sports_esports), label: const Text('مكتبة الألعاب')),
+            OutlinedButton.icon(onPressed: () => setState(() => tab = 8), icon: const Icon(Icons.tune), label: const Text('مركز التحكم')),
+          ]),
         ]),
-        const SizedBox(height: 12),
-        const Text('كل عالم الألعاب.\nتجربة واحدة.', style: TextStyle(fontSize: 28, height: 1.12, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 9),
-        const Text('مكتبتك • كتالوجات الألعاب • NOVA FRGT • أدوات اللعب',
-          style: TextStyle(color: Colors.white70)),
-        const SizedBox(height: 16),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          _heroChip(Icons.desktop_windows, 'PC'),
-          _heroChip(Icons.sports_esports, 'Console'),
-          _heroChip(Icons.phone_android, 'Mobile'),
-          _heroChip(Icons.gamepad, 'Handheld'),
-        ]),
-      ])),
-    const SizedBox(height: 16),
-    _service(Icons.download, 'NOVA DOWNLOAD CENTER', 'اكتشف الألعاب وافتح صفحة تنزيلها الرسمية', 'تصفح', () => setState(() => tab = 1)),
-    _service(Icons.speed, 'NOVA GAME BOOSTER', 'أدوات وإرشادات لتحسين تجربة اللعب على جهازك', 'تحسين', () => setState(() => tab = 4)),
-    _service(Icons.link, 'NOVA ACCOUNT HUB', 'إدارة روابط Steam وPlayStation وEpic Games', 'ربط الحسابات', () => setState(() => tab = 6)),
-    const SizedBox(height: 12), const Text('GAME STORES', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
-    _platform('Steam','مكتبة ألعاب الكمبيوتر والألعاب المجانية','https://store.steampowered.com/'),
-    _platform('Epic Games Store','ألعاب مجانية وعروض المتجر','https://store.epicgames.com/'),
-    _platform('Riot Games','VALORANT وLeague of Legends','https://www.riotgames.com/'),
-    _platform('PlayStation','ألعاب PS4 وPS5 والمتجر الرسمي','https://www.playstation.com/'),
-    _platform('Google Play','ألعاب Android','https://play.google.com/store/games'),
-    const Text('NOVA يجمع الكتالوج والروابط. التنزيل والتشغيل يتم عبر المنصة الرسمية حسب دعم جهازك وبلدك واشتراكك.', style: TextStyle(color: Colors.white60, fontSize: 12)),
+      ]),
+    ),
+    const SizedBox(height: 20),
+    Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+      const Text('QUICK ACCESS', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: 1)),
+      Text(games.length.toString() + ' games', style: const TextStyle(color: cyan, fontSize: 12, fontWeight: FontWeight.bold)),
+    ]),
+    const SizedBox(height: 10),
+    GridView.count(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), crossAxisCount: 2, mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 1.85, children: [
+      _quickTile(Icons.download_rounded, 'Downloads', 'مركز التنزيلات', () => setState(() => tab = 1)),
+      _quickTile(Icons.speed_rounded, 'Game Booster', 'الأداء وFRGT', () => setState(() => tab = 4)),
+      _quickTile(Icons.gamepad_rounded, 'Controller Hub', 'إعدادات الأذرع', () => setState(() => tab = 3)),
+      _quickTile(Icons.settings_rounded, 'Settings', 'تحكم كامل', () => setState(() => tab = 8)),
+    ]),
+    const SizedBox(height: 20), const Text('FEATURED IN YOUR LIBRARY', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: .8)),
+    const SizedBox(height: 10), ...games.take(5).map(_gameTile),
+    const SizedBox(height: 12), const Text('NOVA يجمع الكتالوج وروابط المنصات الرسمية. تشغيل الألعاب وإعداداتها يعتمد على توافق الجهاز واللعبة والترخيص.', style: TextStyle(color: Colors.white54, fontSize: 11)),
   ]);
+
+  Widget _quickTile(IconData icon, String title, String subtitle, VoidCallback action) => Material(
+    color: panel, borderRadius: BorderRadius.circular(17),
+    child: InkWell(onTap: action, borderRadius: BorderRadius.circular(17), child: Padding(padding: const EdgeInsets.all(12), child: Row(children: [
+      Icon(icon, color: cyan, size: 25), const SizedBox(width: 9),
+      Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
+        Text(subtitle, style: const TextStyle(color: Colors.white54, fontSize: 10)),
+      ])),
+    ]))),
+  );
 
   Widget _downloads() => ListView(padding: const EdgeInsets.all(16), children: [
     const Text('NOVA DOWNLOAD CENTER', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
