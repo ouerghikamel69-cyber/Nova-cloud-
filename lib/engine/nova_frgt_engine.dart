@@ -151,3 +151,76 @@ class NovaFrgtResult {
   final int generatedFrames;
   final String backend;
 }
+
+
+/// Independent FRGT counters. The renderer must report actual presentation
+/// events; this class never infers displayed FPS from native + generated FPS.
+class NovaFrgtMetrics {
+  Duration _lastElapsed = Duration.zero;
+  int nativeFrames = 0;
+  int generatedFrames = 0;
+  int displayedFrames = 0;
+  double _generationMsTotal = 0;
+  double lastGenerationMs = 0;
+
+  void recordNativeFrame(Duration elapsed) {
+    _acceptElapsed(elapsed);
+    nativeFrames++;
+  }
+
+  void recordGeneratedFrame(Duration elapsed, Duration processingTime) {
+    _acceptElapsed(elapsed);
+    if (processingTime.isNegative) {
+      throw ArgumentError.value(processingTime, 'processingTime');
+    }
+    generatedFrames++;
+    lastGenerationMs = processingTime.inMicroseconds / 1000.0;
+    _generationMsTotal += lastGenerationMs;
+  }
+
+  /// Call only when a frame was actually submitted/presented by the renderer.
+  void recordDisplayedFrame(Duration elapsed) {
+    _acceptElapsed(elapsed);
+    displayedFrames++;
+  }
+
+  Map<String, double> snapshot() {
+    final seconds = _lastElapsed.inMicroseconds / 1000000.0;
+    final avgGenerationMs =
+        generatedFrames == 0 ? 0.0 : _generationMsTotal / generatedFrames;
+    if (seconds <= 0) {
+      return <String, double>{
+        'native_fps': 0,
+        'generated_fps': 0,
+        'displayed_fps': 0,
+        'avg_generation_ms': avgGenerationMs,
+        'last_generation_ms': lastGenerationMs,
+      };
+    }
+    return <String, double>{
+      'native_fps': nativeFrames / seconds,
+      'generated_fps': generatedFrames / seconds,
+      'displayed_fps': displayedFrames / seconds,
+      'avg_generation_ms': avgGenerationMs,
+      'last_generation_ms': lastGenerationMs,
+    };
+  }
+
+  void reset() {
+    _lastElapsed = Duration.zero;
+    nativeFrames = 0;
+    generatedFrames = 0;
+    displayedFrames = 0;
+    _generationMsTotal = 0;
+    lastGenerationMs = 0;
+  }
+
+  void _acceptElapsed(Duration elapsed) {
+    if (elapsed.isNegative || elapsed < _lastElapsed) {
+      throw ArgumentError.value(
+        elapsed, 'elapsed', 'Elapsed time must be non-negative and monotonic.',
+      );
+    }
+    _lastElapsed = elapsed;
+  }
+}
