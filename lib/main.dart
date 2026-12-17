@@ -688,9 +688,9 @@ class _NovaHomeState extends State<NovaHome> {
       for (var y = 0; y < height; y++) {
         for (var x = 0; x < width; x++) {
           final i = (y * width + x) * 4;
-          input[i] = (x * 4).clamp(0, 255);
-          input[i + 1] = (y * 4).clamp(0, 255);
-          input[i + 2] = ((x + y) * 2).clamp(0, 255);
+          input[i] = (x * 4).clamp(0, 255).toInt();
+          input[i + 1] = (y * 4).clamp(0, 255).toInt();
+          input[i + 2] = ((x + y) * 2).clamp(0, 255).toInt();
           input[i + 3] = 255;
         }
       }
@@ -700,17 +700,17 @@ class _NovaHomeState extends State<NovaHome> {
       if (!mounted) return;
       setState(() {
         frgtDemoRunning = false;
-        frgtDemoStatus = 'نجح اختبار UHD reconstruction: '
-          '\u0024{result.width}×\u0024{result.height} • '
-          '\u0024{(result.processingTime.inMicroseconds / 1000.0).toStringAsFixed(2)} ms • '
-          '\u0024{result.backend} • AI=\u0024{result.isAi}. '
-          'هذا CPU fallback وليس نموذج AI مدرّباً ولا اختبار أداء GPU.';
+        frgtDemoStatus = 'نجح اختبار UHD reconstruction: ' +
+          result.width.toString() + '×' + result.height.toString() + ' • ' +
+          (result.processingTime.inMicroseconds / 1000.0).toStringAsFixed(2) +
+          ' ms • ' + result.backend + ' • AI=' + result.isAi.toString() +
+          '. هذا CPU fallback وليس نموذج AI مدرّباً ولا اختبار أداء GPU.';
       });
     } catch (error) {
       if (!mounted) return;
       setState(() {
         frgtDemoRunning = false;
-        frgtDemoStatus = 'فشل اختبار UHD: \u0024error';
+        frgtDemoStatus = 'فشل اختبار UHD: ' + error.toString();
       });
     }
   }
