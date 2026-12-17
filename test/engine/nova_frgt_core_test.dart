@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nova_cloud/engine/nova_frgt_backend.dart';
 import 'package:nova_cloud/engine/nova_frgt_core.dart';
+import 'package:nova_cloud/engine/nova_frgt_engine.dart';
 
 void main() {
   group('NovaFrgtCore', () {
