@@ -627,7 +627,7 @@ class _NovaHomeState extends State<NovaHome> {
         for (var x = 0; x < width; x++) {
           final sx = (x - 4).clamp(0, width - 1);
           final a = (y * width + x) * 4;
-          final b = (y * width + sx) * 4;
+          final b = (y * width + x) * 4;
           final stripeA = ((x ~/ 12) % 2 == 0) ? 210 : 35;
           final stripeB = ((sx ~/ 12) % 2 == 0) ? 210 : 35;
           frameA[a] = stripeA; frameA[a + 1] = (y * 2) % 256; frameA[a + 2] = 230 - stripeA ~/ 2; frameA[a + 3] = 255;
