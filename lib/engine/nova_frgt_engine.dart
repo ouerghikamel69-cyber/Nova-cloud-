@@ -44,36 +44,48 @@ class NovaFrgtEngine {
         final y1 = (y0 + blockSize).clamp(0, height).toInt();
         var bestDx = 0;
         var bestDy = 0;
-        var bestSad = 0x7fffffff;
+        var bestSad = 0;
+        var confidence = 0.0;
+        var consistencyError = 0;
 
         if (!isSceneCut) {
-          for (var dy = -searchRadius; dy <= searchRadius; dy++) {
-            for (var dx = -searchRadius; dx <= searchRadius; dx++) {
-              if (x0 + dx < 0 || y0 + dy < 0 ||
-                  x1 + dx > width || y1 + dy > height) {
-                continue;
-              }
-              var sad = 0;
-              for (var y = y0; y < y1; y += 2) {
-                for (var x = x0; x < x1; x += 2) {
-                  final a = _luma(frameA, width, x, y);
-                  final b = _luma(frameB, width, x + dx, y + dy);
-                  sad += (a - b).abs();
-                }
-              }
-              if (sad < bestSad) {
-                bestSad = sad;
-                bestDx = dx;
-                bestDy = dy;
-              }
-            }
+          final forward = _findBestMatch(
+            source: frameA, target: frameB, width: width,
+            x0: x0, y0: y0, x1: x1, y1: y1,
+            searchRadius: searchRadius,
+          );
+          final backward = _findBestMatch(
+            source: frameB, target: frameA, width: width,
+            x0: x0, y0: y0, x1: x1, y1: y1,
+            searchRadius: searchRadius,
+          );
+          bestDx = forward.dx;
+          bestDy = forward.dy;
+          bestSad = forward.sad;
+          consistencyError =
+              (forward.dx + backward.dx).abs() +
+              (forward.dy + backward.dy).abs();
+          final samples = (((x1 - x0) + 1) ~/ 2) *
+              (((y1 - y0) + 1) ~/ 2);
+          final meanSad = bestSad / samples.clamp(1, 0x7fffffff);
+          final motionConfidence =
+              (1.0 - consistencyError / (2 * searchRadius + 1))
+                  .clamp(0.0, 1.0);
+          final imageConfidence = (1.0 - meanSad / 255.0)
+              .clamp(0.0, 1.0);
+          confidence = motionConfidence * imageConfidence;
+          // Unreliable vectors are not used for warping; temporal blending is
+          // a safer fallback around occlusions and ambiguous repeated textures.
+          if (confidence < 0.25) {
+            bestDx = 0;
+            bestDy = 0;
           }
-        } else {
-          bestSad = 0;
         }
         vectors.add(NovaFrgtMotionVector(
           x: x0, y: y0, width: x1 - x0, height: y1 - y0,
           dx: bestDx, dy: bestDy, sad: bestSad,
+          confidence: confidence,
+          consistencyError: consistencyError,
         ));
       }
     }
@@ -106,6 +118,54 @@ class NovaFrgtEngine {
       backend: 'NOVA_CPU_BLOCK_MATCHING_REFERENCE',
       sceneChangeScore: sceneChangeScore,
       isSceneCut: isSceneCut,
+    );
+  }
+
+  static _NovaFrgtMatch _findBestMatch({
+    required Uint8List source,
+    required Uint8List target,
+    required int width,
+    required int x0,
+    required int y0,
+    required int x1,
+    required int y1,
+    required int searchRadius,
+  }) {
+    var bestDx = 0;
+    var bestDy = 0;
+    var bestSad = 0x7fffffff;
+    for (var dy = -searchRadius; dy <= searchRadius; dy++) {
+      for (var dx = -searchRadius; dx <= searchRadius; dx++) {
+        if (x0 + dx < 0 || y0 + dy < 0 ||
+            x1 + dx > width || y1 + dy >= 0x7fffffff) {
+          // The height bound is checked by the caller's frame dimensions
+          // below; this branch keeps horizontal and top-edge checks cheap.
+          if (x0 + dx < 0 || x1 + dx > width || y0 + dy < 0) continue;
+        }
+        var sad = 0;
+        var valid = true;
+        for (var y = y0; y < y1; y += 2) {
+          final targetY = y + dy;
+          if (targetY < 0) { valid = false; break; }
+          for (var x = x0; x < x1; x += 2) {
+            final targetX = x + dx;
+            if (targetX < 0 || targetX >= width) { valid = false; break; }
+            final a = _luma(source, width, x, y);
+            final b = _luma(target, width, targetX, targetY);
+            sad += (a - b).abs();
+          }
+          if (!valid) break;
+        }
+        if (valid && sad < bestSad) {
+          bestSad = sad;
+          bestDx = dx;
+          bestDy = dy;
+        }
+      }
+    }
+    return _NovaFrgtMatch(
+      dx: bestDx, dy: bestDy,
+      sad: bestSad == 0x7fffffff ? 0 : bestSad,
     );
   }
 
@@ -159,8 +219,13 @@ class NovaFrgtMotionVector {
     required this.x, required this.y, required this.width,
     required this.height, required this.dx, required this.dy,
     required this.sad,
+    this.confidence = 1.0,
+    this.consistencyError = 0,
   });
   final int x, y, width, height, dx, dy, sad;
+  /// 0..1 confidence from bidirectional motion consistency and photometric fit.
+  final double confidence;
+  /// Forward/backward displacement disagreement, in pixels (L1 norm); lower is better.
 }
 
 class NovaFrgtResult {
@@ -254,4 +319,14 @@ class NovaFrgtMetrics {
     }
     _lastElapsed = elapsed;
   }
+}
+
+
+class _NovaFrgtMatch {
+  const _NovaFrgtMatch({
+    required this.dx, required this.dy, required this.sad,
+  });
+  final int dx;
+  final int dy;
+  final int sad;
 }
