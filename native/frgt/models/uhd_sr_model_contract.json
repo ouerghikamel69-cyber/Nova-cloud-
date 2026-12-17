@@ -1,9 +1,25 @@
 {
   "name": "NOVA FRGT UHD SR",
-  "version": 2,
-  "architecture": "2x residual CNN",
-  "input": "RGBA8 image",
-  "output": "RGBA8 image at 2x width and 2x height",
+  "version": 3,
+  "architecture": "2x residual CNN inference contract",
+  "status": "prototype_no_trained_model",
+  "input": {
+    "format": "RGBA8",
+    "color_space": "linear_srgb_required",
+    "alpha": "preserve_or_set_opaque"
+  },
+  "output": {
+    "format": "RGBA8",
+    "scale_factor": 2,
+    "width": "input_width*2",
+    "height": "input_height*2"
+  },
+  "supported_scale_factors": [
+    2
+  ],
+  "unsupported_scale_factors": [
+    4
+  ],
   "precision": "float32",
   "hidden_channels": 16,
   "input_features": 7,
@@ -12,16 +28,30 @@
     "conv1_weights": 1008,
     "conv1_bias": 16,
     "conv2_weights": 48,
-    "conv2_bias": 3
+    "conv2_bias": 3,
+    "total_float32_values": 1075,
+    "minimum_bytes": 4300
   },
-  "minimum_weight_count": 1075,
+  "artifact": {
+    "included": false,
+    "sha256": null,
+    "license": null,
+    "training_dataset_provenance": null,
+    "validation_report": null
+  },
   "runtime_validation": [
-    "reject weight buffers shorter than 1075 float32 values",
-    "reject NaN or infinite activations",
-    "require output dimensions to equal input dimensions multiplied by two"
+    "require exact 2x output dimensions with checked integer arithmetic",
+    "require at least 1075 float32 values before dispatch",
+    "reject NaN and infinity in model weights and intermediate activations",
+    "validate model artifact digest and declared license before loading",
+    "reject unsupported scale factors instead of silently treating 2x as 4x"
   ],
-  "missing_or_invalid_weights": "per-pixel bilinear fallback; AI capability remains disabled",
+  "fallback": {
+    "mode": "bilinear",
+    "label": "non_ai_fallback",
+    "ai_capability_enabled": false
+  },
   "trained_weights_included": false,
   "runtime_enabled": false,
-  "note": "This is an inference-kernel contract only. A trained, licensed, benchmarked model and a native Vulkan runtime are required before enabling AI UHD."
+  "note": "This is an inference-kernel contract only. No trained weights or verified model artifact are included. A native Vulkan resource/pipeline/synchronization/submission path and image-quality benchmarks are still required before enabling AI UHD."
 }
