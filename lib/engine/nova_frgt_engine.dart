@@ -50,12 +50,12 @@ class NovaFrgtEngine {
 
         if (!isSceneCut) {
           final forward = _findBestMatch(
-            source: frameA, target: frameB, width: width,
+            source: frameA, target: frameB, width: width, height: height,
             x0: x0, y0: y0, x1: x1, y1: y1,
             searchRadius: searchRadius,
           );
           final backward = _findBestMatch(
-            source: frameB, target: frameA, width: width,
+            source: frameB, target: frameA, width: width, height: height,
             x0: x0, y0: y0, x1: x1, y1: y1,
             searchRadius: searchRadius,
           );
@@ -125,6 +125,7 @@ class NovaFrgtEngine {
     required Uint8List source,
     required Uint8List target,
     required int width,
+    required int height,
     required int x0,
     required int y0,
     required int x1,
@@ -137,16 +138,14 @@ class NovaFrgtEngine {
     for (var dy = -searchRadius; dy <= searchRadius; dy++) {
       for (var dx = -searchRadius; dx <= searchRadius; dx++) {
         if (x0 + dx < 0 || y0 + dy < 0 ||
-            x1 + dx > width || y1 + dy >= 0x7fffffff) {
-          // The height bound is checked by the caller's frame dimensions
-          // below; this branch keeps horizontal and top-edge checks cheap.
-          if (x0 + dx < 0 || x1 + dx > width || y0 + dy < 0) continue;
+            x1 + dx > width || y1 + dy > height) {
+          continue;
         }
         var sad = 0;
         var valid = true;
         for (var y = y0; y < y1; y += 2) {
           final targetY = y + dy;
-          if (targetY < 0) { valid = false; break; }
+          if (targetY < 0 || targetY >= height) { valid = false; break; }
           for (var x = x0; x < x1; x += 2) {
             final targetX = x + dx;
             if (targetX < 0 || targetX >= width) { valid = false; break; }
