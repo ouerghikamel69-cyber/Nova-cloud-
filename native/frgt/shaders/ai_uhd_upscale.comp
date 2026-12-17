@@ -1,0 +1,90 @@
+#version 450
+// NOVA FRGT learned 2x super-resolution inference kernel.
+// This is a model runner, not a trained model. The host MUST load validated,
+// trained weights matching the offsets below before dispatching this shader.
+// Weight layout (float32 SSBO):
+//   conv1W[16*7*9], conv1B[16], conv2W[3*16], conv2B[3]
+// Input features per low-res sample: RGB, horizontal luma gradient,
+// vertical luma gradient, local luma contrast, constant bias.
+// Output is 2x linear reconstruction plus a bounded learned RGB residual.
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+layout(set = 0, binding = 0, rgba8) uniform readonly image2D lowResolution;
+layout(set = 0, binding = 1, rgba8) uniform writeonly image2D highResolution;
+layout(set = 0, binding = 2, std430) readonly buffer ModelWeights {
+    float weights[];
+} model;
+
+const int HIDDEN = 16;
+const int FEATURES = 7;
+const int KERNEL = 9;
+const int CONV1_W = 0;
+const int CONV1_B = HIDDEN * FEATURES * KERNEL;
+const int CONV2_W = CONV1_B + HIDDEN;
+const int CONV2_B = CONV2_W + 3 * HIDDEN;
+
+float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+ivec2 clampPixel(ivec2 p, ivec2 size) {
+    return clamp(p, ivec2(0), size - ivec2(1));
+}
+vec3 readRgb(ivec2 p, ivec2 size) {
+    return imageLoad(lowResolution, clampPixel(p, size)).rgb;
+}
+vec3 baselineBilinear(vec2 p, ivec2 size) {
+    vec2 q = clamp(p, vec2(0.0), vec2(size - ivec2(1)));
+    ivec2 p0 = ivec2(floor(q));
+    ivec2 p1 = min(p0 + ivec2(1), size - ivec2(1));
+    vec2 f = fract(q);
+    return mix(mix(readRgb(p0, size), readRgb(ivec2(p1.x,p0.y),size), f.x),
+               mix(readRgb(ivec2(p0.x,p1.y),size), readRgb(p1,size), f.x), f.y);
+}
+void main() {
+    ivec2 outPixel = ivec2(gl_GlobalInvocationID.xy);
+    ivec2 outSize = imageSize(highResolution);
+    if (any(greaterThanEqual(outPixel, outSize))) return;
+    ivec2 inSize = imageSize(lowResolution);
+    vec2 sourcePos = (vec2(outPixel) + vec2(0.5)) * 0.5 - vec2(0.5);
+    ivec2 center = ivec2(floor(sourcePos));
+    vec3 centerRgb = readRgb(center, inSize);
+    float centerY = luma(centerRgb);
+    float leftY = luma(readRgb(center + ivec2(-1,0), inSize));
+    float rightY = luma(readRgb(center + ivec2(1,0), inSize));
+    float upY = luma(readRgb(center + ivec2(0,-1), inSize));
+    float downY = luma(readRgb(center + ivec2(0,1), inSize));
+    float gx = (rightY - leftY) * 0.5;
+    float gy = (downY - upY) * 0.5;
+    float contrast = abs(leftY-centerY)+abs(rightY-centerY)+
+                     abs(upY-centerY)+abs(downY-centerY);
+    float features[FEATURES];
+    features[0]=centerRgb.r; features[1]=centerRgb.g; features[2]=centerRgb.b;
+    features[3]=gx; features[4]=gy; features[5]=contrast; features[6]=1.0;
+    float hidden[HIDDEN];
+    for (int h=0; h<HIDDEN; ++h) {
+        float sum=model.weights[CONV1_B+h];
+        for (int ky=-1; ky<=1; ++ky) {
+            for (int kx=-1; kx<=1; ++kx) {
+                ivec2 samplePos=center+ivec2(kx,ky);
+                vec3 rgb=readRgb(samplePos,inSize);
+                float y=luma(rgb);
+                float local[FEATURES];
+                local[0]=rgb.r; local[1]=rgb.g; local[2]=rgb.b;
+                local[3]=gx; local[4]=gy;
+                local[5]=abs(y-centerY); local[6]=1.0;
+                int kernelIndex=(ky+1)*3+(kx+1);
+                for(int f=0;f<FEATURES;++f) {
+                    int wi=CONV1_W+((h*FEATURES+f)*KERNEL)+kernelIndex;
+                    sum += model.weights[wi]*local[f];
+                }
+            }
+        }
+        hidden[h]=max(sum,0.0);
+    }
+    vec3 residual=vec3(0.0);
+    for(int channel=0;channel<3;++channel) {
+        float sum=model.weights[CONV2_B+channel];
+        for(int h=0;h<HIDDEN;++h)
+            sum += model.weights[CONV2_W+channel*HIDDEN+h]*hidden[h];
+        residual[channel]=clamp(sum,-0.20,0.20);
+    }
+    vec3 base=baselineBilinear(sourcePos,inSize);
+    imageStore(highResolution,outPixel,vec4(clamp(base+residual,0.0,1.0),1.0));
+}
