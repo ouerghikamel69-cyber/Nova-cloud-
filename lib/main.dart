@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'engine/nova_engine.dart';
 import 'engine/nova_smart_engine.dart';
 import 'stores/store_web_view.dart';
+import 'social/nova_discord_hub.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -271,7 +272,7 @@ class _NovaHomeState extends State<NovaHome> {
   }
   @override
   Widget build(BuildContext context) {
-    final pages = [_home(), _downloads(), _library(), const NovaControllerPanel(), _booster(), _stores(), _accounts()];
+    final pages = [_home(), _downloads(), _library(), const NovaControllerPanel(), _booster(), _stores(), _accounts(), const NovaDiscordHub()];
     return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
       appBar: AppBar(backgroundColor: bg, title: const Row(children: [
         Icon(Icons.hexagon, color: cyan), SizedBox(width: 8),
@@ -289,6 +290,7 @@ class _NovaHomeState extends State<NovaHome> {
           NavigationDestination(icon: Icon(Icons.speed), label: 'Booster'),
           NavigationDestination(icon: Icon(Icons.storefront), label: 'المتاجر'),
           NavigationDestination(icon: Icon(Icons.link), label: 'الحسابات'),
+          NavigationDestination(icon: Icon(Icons.forum_rounded), label: 'Discord'),
         ]),
     ));
   }
