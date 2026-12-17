@@ -5,6 +5,7 @@ find_package(Vulkan REQUIRED)
 
 add_library(nova_frgt_vulkan_probe STATIC
   vulkan_capabilities.cpp
+  compute_dispatch.cpp
 )
 target_include_directories(nova_frgt_vulkan_probe PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_features(nova_frgt_vulkan_probe PUBLIC cxx_std_17)
