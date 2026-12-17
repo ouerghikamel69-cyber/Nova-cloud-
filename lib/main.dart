@@ -278,14 +278,51 @@ class _NovaHomeState extends State<NovaHome> {
     } catch (e) { setState(() { engineStatus = 'تعذر تشغيل جسر المحرك: $e'; }); }
   }
 
-  Widget _stores() => Column(children: [
-    Padding(padding: const EdgeInsets.all(12), child: Wrap(spacing: 8, children: [
-      ChoiceChip(label: const Text('Steam'), selected: storeUrl.contains('steampowered'), onSelected: (_) => setState(() => storeUrl = 'https://store.steampowered.com/')),
-      ChoiceChip(label: const Text('Epic Games'), selected: storeUrl.contains('epicgames'), onSelected: (_) => setState(() => storeUrl = 'https://store.epicgames.com/')),
-      ChoiceChip(label: const Text('PlayStation'), selected: storeUrl.contains('playstation.com'), onSelected: (_) => setState(() => storeUrl = 'https://store.playstation.com/')),
-    ])),
-    Expanded(child: StoreWebView(key: ValueKey(storeUrl), url: storeUrl)),
-  ]);
+  Widget _stores() {
+    final stores = <({String name, String url})>[
+      (name: 'Steam', url: 'https://store.steampowered.com/'),
+      (name: 'Epic Games', url: 'https://store.epicgames.com/'),
+      (name: 'PlayStation', url: 'https://store.playstation.com/'),
+      (name: 'Xbox', url: 'https://www.xbox.com/games'),
+      (name: 'GOG', url: 'https://www.gog.com/'),
+      (name: 'EA', url: 'https://www.ea.com/games'),
+      (name: 'Ubisoft', url: 'https://store.ubisoft.com/'),
+      (name: 'Riot Games', url: 'https://www.riotgames.com/'),
+      (name: 'Battle.net', url: 'https://shop.battle.net/'),
+      (name: 'Rockstar', url: 'https://store.rockstargames.com/'),
+      (name: 'Amazon Games', url: 'https://www.amazongames.com/'),
+      (name: 'Google Play', url: 'https://play.google.com/store/games'),
+    ];
+    return Column(children: [
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+        color: panel,
+        child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('NOVA ALL-GAMES HUB', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900)),
+          SizedBox(height: 5),
+          Text('استكشف كتالوجات المتاجر الرسمية من مكان واحد. اختر المنصة لعرض ألعابها المتاحة.',
+            style: TextStyle(color: Colors.white70, fontSize: 12)),
+        ]),
+      ),
+      SizedBox(
+        height: 58,
+        child: ListView(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          scrollDirection: Axis.horizontal,
+          children: stores.map((store) => Padding(
+            padding: const EdgeInsetsDirectional.only(end: 7),
+            child: ChoiceChip(
+              label: Text(store.name),
+              selected: storeUrl == store.url,
+              onSelected: (_) => setState(() => storeUrl = store.url),
+            ),
+          )).toList(),
+        ),
+      ),
+      Expanded(child: StoreWebView(key: ValueKey(storeUrl), url: storeUrl)),
+    ]);
+  }
 
   Widget _accounts() => const NovaAuthPanel();
 
