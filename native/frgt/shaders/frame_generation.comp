@@ -3,13 +3,13 @@
 // Descriptor set 0:
 //  binding 0: previous RGBA8 frame (storage image, readonly)
 //  binding 1: current RGBA8 frame (storage image, readonly)
-//  binding 2: motion vectors in pixel units (vec2 per pixel, storage buffer)
+//  binding 2: motion + confidence (vec4 per pixel: xy=motion, z=confidence, w=reserved)
 //  binding 3: generated midpoint RGBA8 frame (storage image, writeonly)
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
 layout(set = 0, binding = 0, rgba8) uniform readonly image2D previousFrame;
 layout(set = 0, binding = 1, rgba8) uniform readonly image2D currentFrame;
 layout(set = 0, binding = 2, std430) readonly buffer MotionField {
-    vec2 motion[];
+    vec4 motion[];
 };
 layout(set = 0, binding = 3, rgba8) uniform writeonly image2D outputFrame;
 
@@ -19,7 +19,10 @@ void main() {
     if (pixel.x >= size.x || pixel.y >= size.y) return;
 
     uint index = uint(pixel.y * size.x + pixel.x);
-    vec2 halfMotion = motion[index] * 0.5;
+    vec4 motionData = motion[index];
+    vec2 halfMotion = motionData.xy * 0.5;
+    // Low-confidence/occluded pixels use a stable temporal crossfade.
+    if (motionData.z < 0.25) halfMotion = vec2(0.0);
     ivec2 fromPrevious = clamp(ivec2(round(vec2(pixel) - halfMotion)),
                                ivec2(0), size - ivec2(1));
     ivec2 fromCurrent = clamp(ivec2(round(vec2(pixel) + halfMotion)),
