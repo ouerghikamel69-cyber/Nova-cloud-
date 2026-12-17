@@ -156,6 +156,8 @@ jobs:
           sudo apt-get install -y libvulkan-dev cmake
           cmake -S native/frgt/runtime -B /tmp/nova-frgt-runtime-build -DCMAKE_BUILD_TYPE=Release
           cmake --build /tmp/nova-frgt-runtime-build --config Release --parallel 2
+          ctest --test-dir /tmp/nova-frgt-runtime-build --output-on-failure
+          python native/frgt/models/validate_uhd_sr_contract.py
       - name: Generate Linux platform
         run: flutter create --platforms=linux --org com.nova --project-name cloud .
       - name: Build Linux release
