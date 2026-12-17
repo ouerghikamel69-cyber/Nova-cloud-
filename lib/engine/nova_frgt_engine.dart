@@ -85,7 +85,7 @@ class NovaFrgtEngine {
           x: x0, y: y0, width: x1 - x0, height: y1 - y0,
           dx: bestDx, dy: bestDy, sad: bestSad,
           confidence: confidence,
-          consistencyError: consistencyError,
+          consistencyError: consistencyError.toDouble(),
         ));
       }
     }
