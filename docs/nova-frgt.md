@@ -42,3 +42,8 @@ a correctness/reference path and is not expected to reach 4K/120 FPS.
 - Third-party game integration: not implemented.
 - Ray tracing renderer: not implemented.
 - 4K/120 FPS capability: not claimed; depends on hardware and measured results.
+
+
+## v0.4 source audit
+
+The uploaded CPU reference package was reviewed and its 36 Python unit tests passed in the available environment. See [NOVA FRGT v0.4 audit](nova-frgt-v0.4-audit.md) for the verified module inventory, stated CPU timings, integration boundaries and next milestones. The Python package remains a reference implementation; it is not represented as a GPU backend or as an integrated external-game feature.
