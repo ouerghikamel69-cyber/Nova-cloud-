@@ -156,8 +156,8 @@ class _NovaHomeState extends State<NovaHome> {
       ])),
     const SizedBox(height: 16),
     _service(Icons.download, 'NOVA DOWNLOAD CENTER', 'اكتشف الألعاب وافتح صفحة تنزيلها الرسمية', 'تصفح', () => setState(() => tab = 1)),
-    _service(Icons.speed, 'NOVA GAME BOOSTER', 'أدوات وإرشادات لتحسين تجربة اللعب على جهازك', 'تحسين', () => setState(() => tab = 3)),
-    _service(Icons.link, 'NOVA ACCOUNT HUB', 'إدارة روابط Steam وPlayStation وEpic Games', 'ربط الحسابات', () => setState(() => tab = 5)),
+    _service(Icons.speed, 'NOVA GAME BOOSTER', 'أدوات وإرشادات لتحسين تجربة اللعب على جهازك', 'تحسين', () => setState(() => tab = 4)),
+    _service(Icons.link, 'NOVA ACCOUNT HUB', 'إدارة روابط Steam وPlayStation وEpic Games', 'ربط الحسابات', () => setState(() => tab = 6)),
     const SizedBox(height: 12), const Text('GAME STORES', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
     _platform('Steam','مكتبة ألعاب الكمبيوتر والألعاب المجانية','https://store.steampowered.com/'),
     _platform('Epic Games Store','ألعاب مجانية وعروض المتجر','https://store.epicgames.com/'),
@@ -324,7 +324,30 @@ class _NovaHomeState extends State<NovaHome> {
     ]);
   }
 
-  Widget _accounts() => const NovaAuthPanel();
+  Widget _accounts() => Column(children: [
+    Container(width: double.infinity, color: panel, padding: const EdgeInsets.all(12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('منصات الألعاب الرسمية', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
+        const SizedBox(height: 5),
+        const Text('افتح صفحة تسجيل الدخول الرسمية لكل منصة. الربط OAuth واستيراد المكتبات غير مفعّل بعد إلا حيث يظهر خيار موثّق داخل NOVA.',
+          style: TextStyle(color: Colors.white70, fontSize: 11)),
+        const SizedBox(height: 8),
+        Wrap(spacing: 7, runSpacing: 7, children: [
+          ('Steam','https://store.steampowered.com/login/'),
+          ('Epic','https://www.epicgames.com/id/login'),
+          ('PlayStation','https://www.playstation.com/'),
+          ('Xbox','https://www.xbox.com/'),
+          ('EA','https://www.ea.com/'),
+          ('Ubisoft','https://account.ubisoft.com/'),
+          ('Riot','https://account.riotgames.com/'),
+          ('GOG','https://www.gog.com/'),
+          ('Battle.net','https://account.battle.net/'),
+          ('Rockstar','https://signin.rockstargames.com/'),
+        ].map((p) => ActionChip(label: Text(p.$1),
+          onPressed: () => openLink(p.$2))).toList()),
+      ])),
+    const Expanded(child: NovaAuthPanel()),
+  ]);
 
   Widget _sliderSetting(String title, double value, double min, double max, ValueChanged<double> onChanged, String trailing) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 7),
