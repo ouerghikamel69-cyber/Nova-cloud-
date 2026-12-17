@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'firebase_bootstrap.dart';
@@ -8,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:http/http.dart' as http;
 import 'engine/nova_engine.dart';
 import 'engine/nova_smart_engine.dart';
+import 'engine/nova_frgt_engine.dart';
 import 'stores/store_web_view.dart';
 import 'social/nova_discord_hub.dart';
 
@@ -250,6 +252,96 @@ class NovaGameGallery extends StatelessWidget {
   );
 }
 
+
+/// Animated NOVA RGB backdrop with subtle PC, console, handheld and mobile silhouettes.
+class NovaAnimatedBackdrop extends StatefulWidget {
+  const NovaAnimatedBackdrop({super.key});
+  @override
+  State<NovaAnimatedBackdrop> createState() => _NovaAnimatedBackdropState();
+}
+class _NovaAnimatedBackdropState extends State<NovaAnimatedBackdrop>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this, duration: const Duration(seconds: 18),
+  )..repeat();
+  @override
+  void dispose() { _controller.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _controller,
+    builder: (_, __) => CustomPaint(
+      painter: NovaBackdropPainter(_controller.value),
+      child: const SizedBox.expand(),
+    ),
+  );
+}
+
+class NovaBackdropPainter extends CustomPainter {
+  NovaBackdropPainter(this.phase);
+  final double phase;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    canvas.drawRect(rect, Paint()..shader = const LinearGradient(
+      begin: Alignment.topLeft, end: Alignment.bottomRight,
+      colors: [Color(0xFF070B18), Color(0xFF0B1021), Color(0xFF090817)],
+    ).createShader(rect));
+    final p = phase * math.pi * 2;
+    void glow(Offset center, double radius, Color color) {
+      canvas.drawCircle(center, radius, Paint()
+        ..shader = RadialGradient(colors: [color.withOpacity(.20), color.withOpacity(.035), Colors.transparent])
+          .createShader(Rect.fromCircle(center: center, radius: radius)));
+    }
+    glow(Offset(size.width * (.18 + .06 * math.sin(p)), size.height * .18), size.width * .52, const Color(0xFF8B5CF6));
+    glow(Offset(size.width * (.84 + .05 * math.cos(p)), size.height * .62), size.width * .55, const Color(0xFF06D9F5));
+    glow(Offset(size.width * .48, size.height * (.94 + .025 * math.sin(p * 2))), size.width * .42, const Color(0xFFFF3DBB));
+    final grid = Paint()..color = const Color(0xFF9BA9D8).withOpacity(.055)..strokeWidth = 1;
+    const step = 34.0;
+    for (double x = 0; x < size.width; x += step) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), grid);
+    }
+    for (double y = 0; y < size.height; y += step) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
+    }
+    final devicePaint = Paint()..color = const Color(0xFF8EDFFF).withOpacity(.12)
+      ..style = PaintingStyle.stroke..strokeWidth = 2;
+    final accentPaint = Paint()..color = const Color(0xFFB77BFF).withOpacity(.13)
+      ..style = PaintingStyle.stroke..strokeWidth = 2;
+    final monitor = RRect.fromRectAndRadius(
+      Rect.fromLTWH(size.width * .70, size.height * .16, size.width * .19, size.height * .12),
+      const Radius.circular(9));
+    canvas.drawRRect(monitor, devicePaint);
+    canvas.drawLine(Offset(size.width * .795, size.height * .28),
+      Offset(size.width * .795, size.height * .315), devicePaint);
+    canvas.drawLine(Offset(size.width * .755, size.height * .315),
+      Offset(size.width * .835, size.height * .315), devicePaint);
+    final handheld = RRect.fromRectAndRadius(
+      Rect.fromLTWH(size.width * .06, size.height * .52, size.width * .22, size.height * .105),
+      const Radius.circular(18));
+    canvas.drawRRect(handheld, accentPaint);
+    canvas.drawRRect(RRect.fromRectAndRadius(
+      Rect.fromLTWH(size.width * .125, size.height * .535, size.width * .09, size.height * .075),
+      const Radius.circular(5)), devicePaint);
+    canvas.drawLine(Offset(size.width * .09, size.height * .565),
+      Offset(size.width * .09, size.height * .595), devicePaint);
+    canvas.drawLine(Offset(size.width * .075, size.height * .58),
+      Offset(size.width * .105, size.height * .58), devicePaint);
+    final phone = RRect.fromRectAndRadius(
+      Rect.fromLTWH(size.width * .84, size.height * .72, size.width * .075, size.height * .15),
+      const Radius.circular(12));
+    canvas.drawRRect(phone, accentPaint);
+    canvas.drawLine(Offset(size.width * .865, size.height * .85),
+      Offset(size.width * .895, size.height * .85), devicePaint);
+    final console = RRect.fromRectAndRadius(
+      Rect.fromLTWH(size.width * .43, size.height * .78, size.width * .07, size.height * .16),
+      const Radius.circular(8));
+    canvas.drawRRect(console, devicePaint);
+    canvas.drawCircle(Offset(size.width * .465, size.height * .805), 3, accentPaint);
+  }
+  @override
+  bool shouldRepaint(covariant NovaBackdropPainter oldDelegate) => oldDelegate.phase != phase;
+}
+
 class NovaHome extends StatefulWidget {
   const NovaHome({super.key});
   @override
@@ -274,13 +366,24 @@ class _NovaHomeState extends State<NovaHome> {
   Widget build(BuildContext context) {
     final pages = [_home(), _downloads(), _library(), const NovaControllerPanel(), _booster(), _stores(), _accounts(), const NovaDiscordHub()];
     return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
-      appBar: AppBar(backgroundColor: bg, title: const Row(children: [
-        Icon(Icons.hexagon, color: cyan), SizedBox(width: 8),
-        Text('NOVA ', style: TextStyle(fontWeight: FontWeight.w900)),
-        Text('CLOUD GAMING', style: TextStyle(color: cyan, fontWeight: FontWeight.w900)),
-      ])),
-      body: SafeArea(child: pages[tab]),
-      bottomNavigationBar: NavigationBar(backgroundColor: panel, selectedIndex: tab,
+      extendBody: true,
+      appBar: AppBar(
+        backgroundColor: const Color(0xCC080B18),
+        elevation: 0,
+        title: const Row(children: [
+          Icon(Icons.hexagon, color: cyan), SizedBox(width: 8),
+          Text('NOVA ', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1.2)),
+          Text('CLOUD GAMING', style: TextStyle(color: cyan, fontWeight: FontWeight.w900, letterSpacing: .8)),
+        ]),
+      ),
+      body: Stack(children: [
+        const Positioned.fill(child: NovaAnimatedBackdrop()),
+        SafeArea(child: pages[tab]),
+      ]),
+      bottomNavigationBar: NavigationBar(
+        backgroundColor: const Color(0xE6101425),
+        indicatorColor: const Color(0x5537DDF5),
+        selectedIndex: tab,
         onDestinationSelected: (v) => setState(() => tab = v),
         destinations: const [
           NavigationDestination(icon: Icon(Icons.home_rounded), label: 'الرئيسية'),
@@ -295,13 +398,37 @@ class _NovaHomeState extends State<NovaHome> {
     ));
   }
 
+  Widget _heroChip(IconData icon, String label) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+    decoration: BoxDecoration(color: Colors.black.withOpacity(.24), borderRadius: BorderRadius.circular(30), border: Border.all(color: cyan.withOpacity(.28))),
+    child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 15, color: cyan), const SizedBox(width: 5), Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold))]),
+  );
+
   Widget _home() => ListView(padding: const EdgeInsets.all(16), children: [
-    Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(borderRadius: BorderRadius.circular(24),
-      gradient: const LinearGradient(colors: [Color(0xFF38206F), Color(0xFF10445A)])),
-      child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('كل عالم الألعاب في مكان واحد', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
-        SizedBox(height: 8), Text('تنزيل رسمي • مكتبتك • تحسين تجربة اللعب'),
-        SizedBox(height: 14), Text('نزّل الألعاب المتوافقة وثبّتها على جهازك من مصادرها الرسمية', style: TextStyle(color: cyan, fontWeight: FontWeight.bold)),
+    Container(padding: const EdgeInsets.all(22), decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: cyan.withOpacity(.38)),
+      gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
+        colors: [Color(0xDD21134B), Color(0xDD0B3547), Color(0xDD10172C)]),
+      boxShadow: [BoxShadow(color: violet.withOpacity(.16), blurRadius: 26, spreadRadius: 1)]),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Row(children: [
+          Icon(Icons.bolt, color: cyan, size: 20),
+          SizedBox(width: 6),
+          Text('NOVA NEXT-GEN PLATFORM', style: TextStyle(color: cyan, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+        ]),
+        const SizedBox(height: 12),
+        const Text('كل عالم الألعاب.\nتجربة واحدة.', style: TextStyle(fontSize: 28, height: 1.12, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 9),
+        const Text('مكتبتك • كتالوجات الألعاب • NOVA FRGT • أدوات اللعب',
+          style: TextStyle(color: Colors.white70)),
+        const SizedBox(height: 16),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          _heroChip(Icons.desktop_windows, 'PC'),
+          _heroChip(Icons.sports_esports, 'Console'),
+          _heroChip(Icons.phone_android, 'Mobile'),
+          _heroChip(Icons.gamepad, 'Handheld'),
+        ]),
       ])),
     const SizedBox(height: 16),
     _service(Icons.download, 'NOVA DOWNLOAD CENTER', 'اكتشف الألعاب وافتح صفحة تنزيلها الرسمية', 'تصفح', () => setState(() => tab = 1)),
@@ -359,6 +486,8 @@ class _NovaHomeState extends State<NovaHome> {
     const SizedBox(height: 8),
     const Text('اختر ملفاً وعدّل المؤثرات. جسر Android الأصلي يقرأ قدرات الجهاز ويضبط نافذة NOVA؛ أما إعدادات الرسوم داخل الألعاب فتحتاج دعماً خاصاً بكل محرك أو طبقة توافق.'),
     const SizedBox(height: 14),
+    _frgtPanel(),
+    const SizedBox(height: 14),
     Wrap(spacing: 8, runSpacing: 8, children: [
       ChoiceChip(label: const Text('ULTRA • 4K / 120 FPS'), selected: qualityProfile == 'NOVA ULTRA', onSelected: (_) => setState(() { qualityProfile = 'NOVA ULTRA'; renderScale = 1; fpsTarget = 120; motionBlur = 0; rayTracing = 2; shadowQuality = 3; textureQuality = 3; reflections = true; antiAliasing = true; autoResolution = true; framePacing = true; })),
       ChoiceChip(label: const Text('مجاني • 1080p / 45 FPS'), selected: qualityProfile == 'الخدمة المجانية', onSelected: (_) => setState(() { qualityProfile = 'الخدمة المجانية'; renderScale = 1; fpsTarget = 45; motionBlur = 0; rayTracing = 0; shadowQuality = 1; })),
@@ -404,6 +533,63 @@ class _NovaHomeState extends State<NovaHome> {
     const SizedBox(height: 8),
     const Text('الجلسات: لا يضع NOVA حداً زمنياً أو عدداً أقصى للجلسات في تصميمه. قد تظل هناك حدود من اللعبة أو المتجر أو نظام التشغيل أو الإنترنت.', style: TextStyle(color: Colors.white70, fontSize: 12)),
   ]);
+
+
+  Widget _frgtPanel() => Card(
+    color: const Color(0xD9141830),
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(20),
+      side: BorderSide(color: const Color(0xFFB66CFF).withOpacity(.55)),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Row(children: [
+          Icon(Icons.auto_awesome, color: Color(0xFFCA8BFF), size: 25),
+          SizedBox(width: 9),
+          Expanded(child: Text('NOVA FRGT', style: TextStyle(
+            fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 1.2))),
+          Chip(label: Text('LAB / Prototype', style: TextStyle(fontSize: 10))),
+        ]),
+        const SizedBox(height: 5),
+        const Text('Frame Generation • Ray Tracing • Graphics Quality',
+          style: TextStyle(color: Color(0xFF8DEBFF), fontSize: 11, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 12),
+        _frgtFeature(Icons.movie_filter, 'Frame Generation',
+          'نموذج CPU مرجعي يولّد إطاراً وسيطاً من صورتين؛ لم يُربط بعد بألعاب حقيقية أو GPU لحظي.'),
+        _frgtFeature(Icons.blur_on, 'Ray Tracing',
+          'مسار تطوير لمحرك NOVA؛ غير منفّذ كعارض أشعة حتى الآن ويتطلب GPU وواجهات مدعومة.'),
+        _frgtFeature(Icons.high_quality, 'Graphics Quality',
+          'ملفات جودة ودقة مستهدفة داخل NOVA؛ تطبيقها على لعبة خارجية يتطلب تكاملاً خاصاً.'),
+        const SizedBox(height: 10),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: const Color(0xFF321C4A).withOpacity(.55),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: const Text(
+            'الحالة الحالية: نموذج Frame Interpolation مرجعي على CPU فقط. لا نعلن عن 4K أو 120 FPS أو دعم كل الألعاب قبل بناء مسارات GPU واختبارها على Windows وAndroid.',
+            style: TextStyle(color: Colors.white70, fontSize: 11, height: 1.45),
+          ),
+        ),
+      ]),
+    ),
+  );
+
+  Widget _frgtFeature(IconData icon, String title, String detail) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 6),
+    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Icon(icon, color: cyan, size: 19),
+      const SizedBox(width: 9),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 2),
+        Text(detail, style: const TextStyle(color: Colors.white60, fontSize: 11, height: 1.35)),
+      ])),
+    ]),
+  );
 
   Future<void> _applyNativeEngine() async {
     setState(() { engineStatus = 'يفحص الجهاز ويطبّق إعدادات نافذة NOVA...'; });
