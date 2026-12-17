@@ -104,3 +104,57 @@ void main() {
     );
   });
 }
+
+
+  group('NovaFrgtMetrics', () {
+    test('keeps native, generated and actually displayed counts independent', () {
+      final metrics = NovaFrgtMetrics();
+      const elapsed = Duration(seconds: 2);
+      for (var i = 0; i < 60; i++) {
+        metrics.recordNativeFrame(elapsed);
+      }
+      for (var i = 0; i < 30; i++) {
+        metrics.recordGeneratedFrame(
+          elapsed, const Duration(milliseconds: 4),
+        );
+      }
+      for (var i = 0; i < 75; i++) {
+        metrics.recordDisplayedFrame(elapsed);
+      }
+
+      final result = metrics.snapshot();
+      expect(result['native_fps'], 30);
+      expect(result['generated_fps'], 15);
+      expect(result['displayed_fps'], 37.5);
+      expect(result['avg_generation_ms'], 4);
+      expect(result['last_generation_ms'], 4);
+    });
+
+    test('rejects negative or non-monotonic elapsed time', () {
+      final metrics = NovaFrgtMetrics();
+      metrics.recordNativeFrame(const Duration(seconds: 2));
+      expect(
+        () => metrics.recordDisplayedFrame(const Duration(seconds: 1)),
+        throwsArgumentError,
+      );
+      expect(
+        () => metrics.recordNativeFrame(const Duration(seconds: -1)),
+        throwsArgumentError,
+      );
+    });
+
+    test('reset clears counters and timings', () {
+      final metrics = NovaFrgtMetrics();
+      metrics.recordNativeFrame(const Duration(seconds: 1));
+      metrics.recordGeneratedFrame(
+        const Duration(seconds: 1), const Duration(milliseconds: 5),
+      );
+      metrics.recordDisplayedFrame(const Duration(seconds: 1));
+      metrics.reset();
+
+      expect(metrics.nativeFrames, 0);
+      expect(metrics.generatedFrames, 0);
+      expect(metrics.displayedFrames, 0);
+      expect(metrics.snapshot()['avg_generation_ms'], 0);
+    });
+  });
