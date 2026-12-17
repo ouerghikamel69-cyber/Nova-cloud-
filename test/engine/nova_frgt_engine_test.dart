@@ -131,6 +131,61 @@ void main() {
     );
   });
 
+  test('reports confident zero motion for an unchanged frame', () {
+    const width = 16;
+    const height = 16;
+    final frame = Uint8List(width * height * 4);
+    for (var i = 0; i < width * height; i++) {
+      frame[i * 4] = 80;
+      frame[i * 4 + 1] = 120;
+      frame[i * 4 + 2] = 160;
+      frame[i * 4 + 3] = 255;
+    }
+
+    final result = const NovaFrgtEngine().generateMidpoint(
+      frameA: frame,
+      frameB: Uint8List.fromList(frame),
+      width: width,
+      height: height,
+      blockSize: 8,
+      searchRadius: 2,
+    );
+
+    expect(result.isSceneCut, isFalse);
+    expect(result.motionVectors, hasLength(4));
+    expect(result.motionVectors.every((v) =>
+      v.dx == 0 && v.dy == 0 && v.confidence >= 0.99 &&
+      v.consistencyError == 0
+    ), isTrue);
+  });
+
+  test('keeps motion confidence in the normalized range', () {
+    const width = 13;
+    const height = 11;
+    final a = Uint8List(width * height * 4);
+    final b = Uint8List(width * height * 4);
+    for (var i = 0; i < width * height; i++) {
+      a[i * 4] = (i * 17) % 256;
+      a[i * 4 + 1] = (i * 29) % 256;
+      a[i * 4 + 2] = (i * 7) % 256;
+      a[i * 4 + 3] = 255;
+      b[i * 4] = (i * 19) % 256;
+      b[i * 4 + 1] = (i * 31) % 256;
+      b[i * 4 + 2] = (i * 11) % 256;
+      b[i * 4 + 3] = 255;
+    }
+
+    final result = const NovaFrgtEngine().generateMidpoint(
+      frameA: a, frameB: b, width: width, height: height,
+      blockSize: 8, searchRadius: 2,
+    );
+
+    expect(result.motionVectors.every((v) =>
+      v.confidence >= 0 && v.confidence <= 1 &&
+      v.consistencyError >= 0
+    ), isTrue);
+  });
+
   group('NovaFrgtMetrics', () {
     test('keeps native, generated and actually displayed counts independent', () {
       final metrics = NovaFrgtMetrics();
