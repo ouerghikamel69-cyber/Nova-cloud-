@@ -249,6 +249,19 @@ class NovaFrgtResult {
   final double sceneChangeScore;
   /// True when interpolation fell back to a temporal crossfade for a hard cut.
   final bool isSceneCut;
+
+  /// Mean confidence across the block motion field, normalized to 0..1.
+  double get averageMotionConfidence {
+    if (motionVectors.isEmpty) return 0;
+    return motionVectors.fold<double>(
+          0, (sum, vector) => sum + vector.confidence,
+        ) /
+        motionVectors.length;
+  }
+
+  /// Number of blocks that used the conservative no-warp fallback.
+  int get lowConfidenceBlocks =>
+      motionVectors.where((vector) => vector.confidence < 0.25).length;
 }
 
 
