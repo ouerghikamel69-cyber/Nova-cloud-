@@ -12,6 +12,7 @@ add_library(nova_frgt_vulkan_probe STATIC
   compute_dispatch.cpp
   compute_pipeline.cpp
   compute_descriptors.cpp
+  compute_submit.cpp
   compute_sync.cpp
   gpu_resources.cpp
   ray_tracing_device.cpp
