@@ -1,5 +1,6 @@
 #include "gpu_timestamp_profiler.hpp"
 #include <stdexcept>
+#include <vector>
 namespace nova::frgt {
 namespace {
 constexpr uint32_t kStages=static_cast<uint32_t>(GpuTimedStage::count);
