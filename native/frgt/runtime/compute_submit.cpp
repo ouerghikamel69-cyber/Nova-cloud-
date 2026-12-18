@@ -56,6 +56,7 @@ void submit_compute_commands(
         "vkAllocateCommandBuffers");
 
   VkFence fence = VK_NULL_HANDLE;
+  bool submitted = false;
   try {
     VkCommandBufferBeginInfo begin{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
     begin.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
@@ -74,9 +75,13 @@ void submit_compute_commands(
     submit.commandBufferCount = 1;
     submit.pCommandBuffers = &command_buffer;
     check(vkQueueSubmit(context.queue, 1, &submit, fence), "vkQueueSubmit");
+    submitted = true;
     check(vkWaitForFences(context.device, 1, &fence, VK_TRUE, UINT64_MAX),
           "vkWaitForFences");
   } catch (...) {
+    // A failed fence wait must not cause a command buffer still executing on
+    // the queue to be freed. Drain the queue before releasing submitted work.
+    if (submitted) (void)vkQueueWaitIdle(context.queue);
     if (fence != VK_NULL_HANDLE)
       vkDestroyFence(context.device, fence, nullptr);
     vkFreeCommandBuffers(context.device, context.command_pool, 1,
