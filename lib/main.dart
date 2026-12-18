@@ -1010,6 +1010,23 @@ class _NovaGameDetailsPageState extends State<NovaGameDetailsPage> {
   bool autoResolution = true, saving = false;
   String get gameKey => widget.game.name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '_');
 
+  String get _frgtIntegrationMode {
+    if (widget.game.packageName != null) {
+      return 'Android sandbox • launch only';
+    }
+    if (widget.game.steamAppId != null) {
+      return 'PC / Steam • official plugin required';
+    }
+    return 'Publisher platform • official integration required';
+  }
+
+  String get _frgtIntegrationExplanation {
+    if (widget.game.packageName != null) {
+      return 'Android لا يسمح لتطبيق NOVA بالتدخل في مسار الرسوم لتطبيق آخر. يمكن تشغيل اللعبة الرسمية فقط؛ يلزم SDK مدمج من مطوّر اللعبة.';
+    }
+    return 'NOVA يشغّل اللعبة عبر العميل الرسمي فقط. لا يوجد حالياً Plugin معتمد لهذه اللعبة، ولن نستخدم DLL injection أو تعديل الذاكرة أو تجاوز Anti-Cheat.';
+  }
+
   Future<void> _save() async {
     setState(() { saving = true; status = 'يفحص الجهاز ويحفظ الملف...'; });
     try {
@@ -1127,16 +1144,24 @@ class _NovaGameDetailsPageState extends State<NovaGameDetailsPage> {
               side: BorderSide(color: cyan.withOpacity(.25))),
             child: Padding(padding: const EdgeInsets.all(16), child: Column(
               crossAxisAlignment: CrossAxisAlignment.start, children: [
-                _sectionTitle('NOVA FRGT ENGINE', icon: Icons.memory),
-                const SizedBox(height: 4),
-                const Text('Graphics capability status', style: TextStyle(color: Colors.white54, fontSize: 12)),
-                const SizedBox(height: 8),
-                _frgtStatus(Icons.auto_awesome, 'CPU frame interpolation reference', 'Prototype available', active: true),
-                _frgtStatus(Icons.bolt, 'GPU Frame Generation', 'Integration in progress'),
-                _frgtStatus(Icons.radar, 'Ray Tracing runtime', 'Not enabled yet'),
-                _frgtStatus(Icons.high_quality, 'AI UHD reconstruction', 'Safe fallback only'),
+                _sectionTitle('NOVA FRGT • SAFE GAME CHECK', icon: Icons.verified_user_outlined),
+                const SizedBox(height: 6),
+                const Text('Per-game integration readiness', style: TextStyle(color: Colors.white54, fontSize: 12)),
+                const SizedBox(height: 10),
+                _frgtStatus(Icons.gamepad_outlined, 'Official game launch', 'Supported by NOVA launcher', active: true),
+                _frgtStatus(Icons.shield_outlined, 'Anti-Cheat safe mode', 'No injection / no bypass', active: true),
+                _frgtStatus(Icons.link, 'FRGT render integration', _frgtIntegrationMode),
                 const Divider(color: Colors.white12, height: 18),
-                const Text('تُعرض الميزات حسب حالة التنفيذ الفعلية. لا يتم تفعيل ميزات GPU أو Ray Tracing أو AI UHD على لعبة خارجية دون دعم واختبار متوافقين.',
+                _frgtStatus(Icons.bolt, 'GPU Frame Generation', 'Unavailable • runtime not ready'),
+                _frgtStatus(Icons.high_quality, 'AI Super Resolution / UHD', 'Unavailable • runtime not ready'),
+                _frgtStatus(Icons.radar, 'Ray Reconstruction', 'Unavailable • runtime not ready'),
+                _frgtStatus(Icons.auto_awesome, 'AI Anti-Aliasing', 'Unavailable • runtime not ready'),
+                const SizedBox(height: 8),
+                Text(_frgtIntegrationExplanation,
+                  textDirection: TextDirection.rtl,
+                  style: const TextStyle(color: Colors.orangeAccent, fontSize: 11, height: 1.55)),
+                const SizedBox(height: 6),
+                const Text('لن تظهر اللعبة على أنها FRGT Ready إلا بعد Plugin رسمي، وتأكيد قدرات SDK، واختبار GPU فعلي مع موافقة الناشر عند الحاجة.',
                   textDirection: TextDirection.rtl,
                   style: TextStyle(color: Colors.white60, fontSize: 11, height: 1.5)),
               ]))),
