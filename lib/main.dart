@@ -1152,7 +1152,7 @@ class _NovaGameDetailsPageState extends State<NovaGameDetailsPage> {
                 _frgtStatus(Icons.shield_outlined, 'Anti-Cheat safe mode', 'No injection / no bypass', active: true),
                 _frgtStatus(Icons.link, 'FRGT render integration', _frgtIntegrationMode),
                 const Divider(color: Colors.white12, height: 18),
-                _frgtStatus(Icons.bolt, 'GPU Frame Generation', 'Unavailable • runtime not ready'),
+                _frgtStatus(Icons.bolt, 'GPU frame blend kernel', 'Software Vulkan smoke-tested • game SDK off'),
                 _frgtStatus(Icons.high_quality, 'AI Super Resolution / UHD', 'Unavailable • runtime not ready'),
                 _frgtStatus(Icons.radar, 'Ray Reconstruction', 'Unavailable • runtime not ready'),
                 _frgtStatus(Icons.auto_awesome, 'AI Anti-Aliasing', 'Unavailable • runtime not ready'),
