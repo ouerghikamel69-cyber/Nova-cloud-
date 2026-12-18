@@ -16,7 +16,7 @@ int main() {
       0b111, properties, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT,
       VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) == 1);
 
-  // Required flags win over preference: only type 2 is device-local.
+  // With no preference, the first compatible type is selected deterministically.
   assert(nova::frgt::select_memory_type(
       0b110, properties, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) == 1);
 
