@@ -65,4 +65,9 @@ if(BUILD_TESTING)
   add_executable(nova_frgt_vulkan_frame_contract_test vulkan_frame_contract_test.cpp)
   target_link_libraries(nova_frgt_vulkan_frame_contract_test PRIVATE nova_frgt_vulkan_probe)
   add_test(NAME nova_frgt_vulkan_frame_contract_test COMMAND nova_frgt_vulkan_frame_contract_test)
+
+  add_executable(nova_frgt_gpu_smoke_test gpu_compute_smoke_test.cpp)
+  target_link_libraries(nova_frgt_gpu_smoke_test PRIVATE nova_frgt_vulkan_probe)
+  add_test(NAME nova_frgt_gpu_smoke_test
+    COMMAND nova_frgt_gpu_smoke_test ${CMAKE_BINARY_DIR}/../frgt-shaders/frame_generation.spv)
 endif()
