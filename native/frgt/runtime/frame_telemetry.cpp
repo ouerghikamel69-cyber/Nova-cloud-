@@ -1,5 +1,6 @@
 #include "frame_telemetry.hpp"
-#include <cmath>\n#include <limits>
+#include <cmath>
+#include <limits>
 namespace nova::frgt {
 namespace { bool valid_stage(TimedStage s){return static_cast<size_t>(s)<static_cast<size_t>(TimedStage::count);} }
 bool FrameTelemetry::end_cpu_stage(TimedStage s,Token start) noexcept {
