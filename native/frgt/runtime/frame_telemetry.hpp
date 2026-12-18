@@ -14,7 +14,9 @@ class FrameTelemetry {
  bool end_cpu_stage(TimedStage,Token) noexcept;
  // GPU time must originate from device timestamp queries, never CPU submit latency.
  bool record_gpu_timestamp_ms(TimedStage,float) noexcept;
- const StageTiming& get(TimedStage) const noexcept;\n bool apply_to(HybridTelemetry*) const noexcept;\n void reset() noexcept;
+ const StageTiming& get(TimedStage) const noexcept;
+ bool apply_to(HybridTelemetry*) const noexcept;
+ void reset() noexcept;
  private:static constexpr std::size_t kCount=static_cast<std::size_t>(TimedStage::count);std::array<StageTiming,kCount> timings_{};
 };
 }
