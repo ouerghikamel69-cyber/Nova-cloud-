@@ -15,12 +15,23 @@ class NovaFrgtEngine {
     required int height,
     int blockSize = 8,
     int searchRadius = 4,
+    int maxPixels = 8388608,
   }) {
     if (width <= 0 || height <= 0) {
       throw ArgumentError('Frame dimensions must be positive.');
     }
-    if (blockSize < 2 || searchRadius < 0) {
-      throw ArgumentError('Invalid block size or search radius.');
+    if (maxPixels <= 0 || width > maxPixels ~/ height) {
+      throw ArgumentError.value(
+        '$width x $height',
+        'frameDimensions',
+        'Frame exceeds the configured $maxPixels-pixel CPU reference budget.',
+      );
+    }
+    if (blockSize < 2 || blockSize > 128 ||
+        searchRadius < 0 || searchRadius > 32) {
+      throw ArgumentError(
+        'blockSize must be 2..128 and searchRadius must be 0..32.',
+      );
     }
     final expected = width * height * 4;
     if (frameA.length != expected || frameB.length != expected) {
