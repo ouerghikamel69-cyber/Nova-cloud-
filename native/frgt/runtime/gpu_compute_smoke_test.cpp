@@ -7,6 +7,7 @@
 
 #include <array>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <iostream>
 #include <stdexcept>
@@ -22,13 +23,9 @@ void check(VkResult result, const char* operation) {
   }
 }
 
-struct Image {
-  nova::frgt::VulkanImageResource resource{};
-  VkImageView view = VK_NULL_HANDLE;
-};
-
-Image make_image(VkPhysicalDevice physical, VkDevice device, uint32_t width,
-                 uint32_t height, VkImageUsageFlags usage) {
+nova::frgt::VulkanImageResource make_image(
+    VkPhysicalDevice physical, VkDevice device, uint32_t width,
+    uint32_t height, VkImageUsageFlags usage) {
   VkImageCreateInfo info{VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO};
   info.imageType = VK_IMAGE_TYPE_2D;
   info.format = VK_FORMAT_R8G8B8A8_UNORM;
@@ -40,18 +37,8 @@ Image make_image(VkPhysicalDevice physical, VkDevice device, uint32_t width,
   info.usage = usage;
   info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
   info.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-
-  Image image{};
-  image.resource = nova::frgt::create_image_resource(
+  return nova::frgt::create_image_resource(
       physical, device, info, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
-  VkImageViewCreateInfo view{VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO};
-  view.image = image.resource.image;
-  view.viewType = VK_IMAGE_VIEW_TYPE_2D;
-  view.format = VK_FORMAT_R8G8B8A8_UNORM;
-  view.subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
-  check(vkCreateImageView(device, &view, nullptr, &image.view),
-        "vkCreateImageView");
-  return image;
 }
 
 void upload_image(VkCommandBuffer command, VkImage image, VkBuffer staging,
