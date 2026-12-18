@@ -15,6 +15,7 @@ add_library(nova_frgt_vulkan_probe STATIC
   gpu_resources.cpp
   ray_tracing_device.cpp
   gpu_timestamp_profiler.cpp
+  vulkan_frame_contract.cpp
 )
 target_include_directories(nova_frgt_vulkan_probe PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_features(nova_frgt_vulkan_probe PUBLIC cxx_std_17)
@@ -55,4 +56,8 @@ if(BUILD_TESTING)
   add_executable(nova_frgt_compute_sync_test compute_sync_test.cpp)
   target_link_libraries(nova_frgt_compute_sync_test PRIVATE nova_frgt_vulkan_probe)
   add_test(NAME nova_frgt_compute_sync_test COMMAND nova_frgt_compute_sync_test)
+
+  add_executable(nova_frgt_vulkan_frame_contract_test vulkan_frame_contract_test.cpp)
+  target_link_libraries(nova_frgt_vulkan_frame_contract_test PRIVATE nova_frgt_vulkan_probe)
+  add_test(NAME nova_frgt_vulkan_frame_contract_test COMMAND nova_frgt_vulkan_frame_contract_test)
 endif()
