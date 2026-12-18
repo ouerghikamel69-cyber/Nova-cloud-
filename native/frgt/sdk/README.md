@@ -4,8 +4,7 @@ This folder defines the first versioned game-integration ABI for supported game 
 
 ## Important status
 
-**This is an SDK contract/header, not a shipped runtime or a working in-game plugin.**
-The repository does not yet export `nova_frgt_get_api`, implement the callbacks, or provide a complete Vulkan/D3D12 frame-processing backend. Do not link a game against this header until the matching runtime binary and resource-state contract are delivered and tested.
+**The versioned ABI entry point is now implemented as a loadable shared-library target, but this is not yet a working in-game processing runtime.** `nova_frgt_get_api` and lifecycle/argument validation callbacks are present. The current runtime accepts Vulkan device contexts, advertises zero processing features, and returns `NOVA_FRGT_ERROR_UNSUPPORTED_FEATURE` for frame processing or any enabled feature. D3D12, GPU frame processing, descriptors, resource transitions, submission, presentation, and engine adapters are not implemented. Do not enable any FRGT feature in a game yet.
 
 ## Intended integration model
 
