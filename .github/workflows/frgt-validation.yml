@@ -25,10 +25,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install Vulkan SDK components
+      - name: Install Vulkan and shader validation tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake g++ libvulkan-dev glslang-tools python3
+          sudo apt-get install -y cmake g++ libvulkan-dev glslang-tools spirv-tools python3
+      - name: Compile and validate every FRGT compute shader
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/frgt-shaders
+          count=0
+          while IFS= read -r -d '' shader; do
+            name="$(basename "${shader%.comp}")"
+            output="build/frgt-shaders/${name}.spv"
+            echo "Compiling ${shader}"
+            glslangValidator -V --target-env vulkan1.1 -S comp "$shader" -o "$output"
+            spirv-val --target-env vulkan1.1 "$output"
+            count=$((count + 1))
+          done < <(find native/frgt/shaders -type f -name '*.comp' -print0)
+          test "$count" -gt 0
+          echo "Validated $count FRGT compute shaders."
       - name: Configure Vulkan runtime
         run: cmake -S native/frgt/runtime -B build/frgt-vulkan -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
       - name: Build Vulkan runtime
