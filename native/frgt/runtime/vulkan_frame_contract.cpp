@@ -35,7 +35,7 @@ FrameContractError validate_frame_contract(const VulkanFrameContract& f){
   if(f.depth.image==VK_NULL_HANDLE)return FrameContractError::kMissingRequiredResource;
   r=input(f.depth,VK_IMAGE_ASPECT_DEPTH_BIT,f.render_extent);if(r!=FrameContractError::kSuccess)return r;
  }
- if(has(f.enabled_features,kRayReconstruction)&&f.motion_vectors.image==VK_NULL_HANDLE)return FrameContractError::kMissingRequiredResource;
+ if(has(f.enabled_features,kRayReconstruction)) {\n  if(f.motion_vectors.image==VK_NULL_HANDLE)return FrameContractError::kMissingRequiredResource;\n  r=input(f.motion_vectors,VK_IMAGE_ASPECT_COLOR_BIT,f.render_extent);if(r!=FrameContractError::kSuccess)return r;\n }
  return FrameContractError::kSuccess;
 }
 const char* frame_contract_error_string(FrameContractError e){switch(e){
