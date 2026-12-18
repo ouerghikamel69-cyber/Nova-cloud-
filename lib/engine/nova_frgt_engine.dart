@@ -65,9 +65,13 @@ class NovaFrgtEngine {
             x0: x0, y0: y0, x1: x1, y1: y1,
             searchRadius: searchRadius,
           );
+          // Reverse matching must start at the forward-displaced block.
+          // Matching the same undisplaced coordinates would compare unrelated
+          // pixels and incorrectly reject genuine object motion.
           final backward = _findBestMatch(
             source: frameB, target: frameA, width: width, height: height,
-            x0: x0, y0: y0, x1: x1, y1: y1,
+            x0: x0 + forward.dx, y0: y0 + forward.dy,
+            x1: x1 + forward.dx, y1: y1 + forward.dy,
             searchRadius: searchRadius,
           );
           bestDx = forward.dx;
@@ -79,8 +83,12 @@ class NovaFrgtEngine {
           final samples = (((x1 - x0) + 1) ~/ 2) *
               (((y1 - y0) + 1) ~/ 2);
           final meanSad = bestSad / samples.clamp(1, 0x7fffffff);
+          // Forward/backward disagreement is an L1 distance. Its maximum
+          // within the configured square search window is 4 * radius.
+          final maxConsistencyError =
+              (4 * searchRadius).clamp(1, 0x7fffffff);
           final motionConfidence =
-              (1.0 - consistencyError / (2 * searchRadius + 1))
+              (1.0 - consistencyError / maxConsistencyError)
                   .clamp(0.0, 1.0);
           final imageConfidence = (1.0 - meanSad / 255.0)
               .clamp(0.0, 1.0);
