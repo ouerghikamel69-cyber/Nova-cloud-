@@ -73,10 +73,18 @@ SchedulerStatus HybridAdaptiveScheduler::update(
     gpu_capacity *= 0.55f;
   }
   const float capacity_sum = cpu_capacity + gpu_capacity;
-  out->cpu_work_share = capacity_sum > 0.0001f
-      ? cpu_capacity / capacity_sum : (t.cpu_available ? 1.0f : 0.0f);
-  out->gpu_work_share = capacity_sum > 0.0001f
-      ? gpu_capacity / capacity_sum : (gpu_usable ? 1.0f : 0.0f);
+  if (capacity_sum > 0.0001f) {
+    out->cpu_work_share = cpu_capacity / capacity_sum;
+    out->gpu_work_share = gpu_capacity / capacity_sum;
+  } else if (t.cpu_available && gpu_usable) {
+    // Both processors are saturated: send partitionable work toward the
+    // less pressured side, while the render-scale recommendation backs off.
+    out->cpu_work_share = cpu_pressure <= gpu_pressure ? 1.0f : 0.0f;
+    out->gpu_work_share = 1.0f - out->cpu_work_share;
+  } else {
+    out->cpu_work_share = t.cpu_available ? 1.0f : 0.0f;
+    out->gpu_work_share = gpu_usable ? 1.0f : 0.0f;
+  }
 
   if (!gpu_usable) {
     out->mode = HybridMode::cpu_only;
