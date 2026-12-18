@@ -107,6 +107,50 @@ void main() {
     );
   });
 
+  test('rejects frames above the configured CPU pixel budget', () {
+    const engine = NovaFrgtEngine();
+    final frame = Uint8List(4);
+    expect(
+      () => engine.generateMidpoint(
+        frameA: frame,
+        frameB: frame,
+        width: 1,
+        height: 1,
+        maxPixels: 0,
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => engine.generateMidpoint(
+        frameA: frame,
+        frameB: frame,
+        width: 2,
+        height: 2,
+        maxPixels: 3,
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  test('bounds CPU motion-search parameters', () {
+    const engine = NovaFrgtEngine();
+    final frame = Uint8List(4);
+    expect(
+      () => engine.generateMidpoint(
+        frameA: frame, frameB: frame, width: 1, height: 1,
+        searchRadius: 33,
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      () => engine.generateMidpoint(
+        frameA: frame, frameB: frame, width: 1, height: 1,
+        blockSize: 129,
+      ),
+      throwsArgumentError,
+    );
+  });
+
   test('rejects invalid dimensions and search parameters', () {
     const engine = NovaFrgtEngine();
     final frame = Uint8List(4);
