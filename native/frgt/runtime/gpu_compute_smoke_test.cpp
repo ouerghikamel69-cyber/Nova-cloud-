@@ -203,10 +203,9 @@ int main(int argc, char** argv) {
 
     const auto image_usage = VK_IMAGE_USAGE_STORAGE_BIT |
                              VK_IMAGE_USAGE_TRANSFER_DST_BIT;
-    previous_image = make_image(physical, device, width, height, image_usage).resource;
+    previous_image = make_image(physical, device, width, height, image_usage);
     current_image = make_image(physical, device, width, height, image_usage).resource;
-    // Re-create views for the owned images; the temporary view handles are
-    // captured separately below to keep destruction explicit.
+    // Create image views separately so their lifetime is explicit.
     VkImageViewCreateInfo view{VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO};
     view.viewType = VK_IMAGE_VIEW_TYPE_2D;
     view.format = VK_FORMAT_R8G8B8A8_UNORM;
