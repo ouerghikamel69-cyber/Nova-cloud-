@@ -1,0 +1,39 @@
+name: NOVA FRGT validation
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  low-end-cpu-policy:
+    name: CPU-only scheduler and telemetry tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure CPU-only FRGT policy
+        run: cmake -S native/frgt/low_end -B build/frgt-low-end -DCMAKE_BUILD_TYPE=Release
+      - name: Build CPU-only FRGT policy
+        run: cmake --build build/frgt-low-end --parallel 2
+      - name: Run CPU-only FRGT tests
+        run: ctest --test-dir build/frgt-low-end --output-on-failure
+
+  vulkan-runtime:
+    name: Vulkan runtime compile and contract tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Vulkan SDK components
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ libvulkan-dev glslang-tools python3
+      - name: Configure Vulkan runtime
+        run: cmake -S native/frgt/runtime -B build/frgt-vulkan -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+      - name: Build Vulkan runtime
+        run: cmake --build build/frgt-vulkan --parallel 2
+      - name: Run Vulkan runtime tests
+        run: ctest --test-dir build/frgt-vulkan --output-on-failure
+      - name: Validate UHD model contract
+        run: python3 native/frgt/models/validate_uhd_sr_contract.py
