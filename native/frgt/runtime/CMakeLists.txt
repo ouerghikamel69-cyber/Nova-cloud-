@@ -6,7 +6,21 @@ find_package(Vulkan REQUIRED)
 add_library(nova_frgt_vulkan_probe STATIC
   vulkan_capabilities.cpp
   compute_dispatch.cpp
+  ray_tracing_device.cpp
 )
 target_include_directories(nova_frgt_vulkan_probe PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_features(nova_frgt_vulkan_probe PUBLIC cxx_std_17)
 target_link_libraries(nova_frgt_vulkan_probe PUBLIC Vulkan::Vulkan)
+
+include(CTest)
+if(BUILD_TESTING)
+  add_executable(nova_frgt_vulkan_capabilities_test
+    vulkan_capabilities_test.cpp
+  )
+  target_link_libraries(nova_frgt_vulkan_capabilities_test
+    PRIVATE nova_frgt_vulkan_probe
+  )
+  add_test(NAME nova_frgt_vulkan_capabilities_test
+    COMMAND nova_frgt_vulkan_capabilities_test
+  )
+endif()

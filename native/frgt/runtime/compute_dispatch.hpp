@@ -16,8 +16,12 @@ struct ComputeDispatch {
   uint32_t height = 0;
 };
 
-// The physical device is required so dispatch dimensions can be checked
-// against maxComputeWorkGroupCount before commands are recorded.
+// Records an 8x8 per-pixel local block-matching motion-estimation dispatch.
+// Binding 0/1 are previous/current RGBA8 images; binding 2 is a vec4-per-pixel
+// storage buffer. The resulting vector/confidence field feeds frame generation.
+// Search is bounded to +/-4 pixels; this is a prototype, not optical flow.
+void record_motion_estimation(const ComputeDispatch& dispatch);
+
 // Records an 8x8 GPU midpoint-frame interpolation dispatch. The caller owns
 // and must populate the shader bindings, including a motion/confidence field.
 // A short motion buffer is handled by the shader's temporal fallback.
