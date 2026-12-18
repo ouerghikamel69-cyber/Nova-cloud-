@@ -3,6 +3,10 @@ project(nova_frgt_vulkan_probe LANGUAGES CXX)
 
 find_package(Vulkan REQUIRED)
 
+add_library(nova_frgt_hybrid_scheduler STATIC hybrid_scheduler.cpp)
+target_include_directories(nova_frgt_hybrid_scheduler PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_features(nova_frgt_hybrid_scheduler PUBLIC cxx_std_17)
+
 add_library(nova_frgt_vulkan_probe STATIC
   vulkan_capabilities.cpp
   compute_dispatch.cpp
@@ -25,6 +29,10 @@ target_compile_definitions(nova_frgt_sdk PRIVATE NOVA_FRGT_SDK_BUILD)
 
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(nova_frgt_hybrid_scheduler_test hybrid_scheduler_test.cpp)
+  target_link_libraries(nova_frgt_hybrid_scheduler_test PRIVATE nova_frgt_hybrid_scheduler)
+  add_test(NAME nova_frgt_hybrid_scheduler_test COMMAND nova_frgt_hybrid_scheduler_test)
+
   add_executable(nova_frgt_sdk_runtime_test sdk_runtime_test.cpp)
   target_link_libraries(nova_frgt_sdk_runtime_test PRIVATE nova_frgt_sdk)
   add_test(NAME nova_frgt_sdk_runtime_test COMMAND nova_frgt_sdk_runtime_test)
