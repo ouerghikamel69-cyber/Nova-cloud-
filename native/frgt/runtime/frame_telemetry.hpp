@@ -1,6 +1,7 @@
 #pragma once
 #include <array>
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 namespace nova::frgt {
 enum class TimedStage:uint32_t { preprocessing=0,motion_estimation=1,frame_generation=2,ai_upscale=3,ray_reconstruction=4,count=5 };
@@ -13,6 +14,6 @@ class FrameTelemetry {
  // GPU time must originate from device timestamp queries, never CPU submit latency.
  bool record_gpu_timestamp_ms(TimedStage,float) noexcept;
  const StageTiming& get(TimedStage) const noexcept;void reset() noexcept;
- private:static constexpr size_t kCount=static_cast<size_t>(TimedStage::count);std::array<StageTiming,kCount> timings_{};
+ private:static constexpr std::size_t kCount=static_cast<std::size_t>(TimedStage::count);std::array<StageTiming,kCount> timings_{};
 };
 }
