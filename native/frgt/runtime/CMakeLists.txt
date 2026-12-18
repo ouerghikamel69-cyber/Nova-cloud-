@@ -8,6 +8,7 @@ add_library(nova_frgt_vulkan_probe STATIC
   compute_dispatch.cpp
   compute_pipeline.cpp
   compute_sync.cpp
+  gpu_resources.cpp
   ray_tracing_device.cpp
 )
 target_include_directories(nova_frgt_vulkan_probe PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
@@ -25,6 +26,10 @@ if(BUILD_TESTING)
   add_test(NAME nova_frgt_vulkan_capabilities_test
     COMMAND nova_frgt_vulkan_capabilities_test
   )
+
+  add_executable(nova_frgt_gpu_resources_test gpu_resources_test.cpp)
+  target_link_libraries(nova_frgt_gpu_resources_test PRIVATE nova_frgt_vulkan_probe)
+  add_test(NAME nova_frgt_gpu_resources_test COMMAND nova_frgt_gpu_resources_test)
 
   add_executable(nova_frgt_compute_sync_test compute_sync_test.cpp)
   target_link_libraries(nova_frgt_compute_sync_test PRIVATE nova_frgt_vulkan_probe)
