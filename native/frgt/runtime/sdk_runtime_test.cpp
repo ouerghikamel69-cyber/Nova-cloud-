@@ -4,10 +4,11 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <type_traits>
 
 template <typename Handle>
 Handle fake_handle(uintptr_t value) {
-  if constexpr (__is_pointer(Handle)) {
+  if constexpr (std::is_pointer_v<Handle>) {
     return reinterpret_cast<Handle>(value);
   } else {
     return static_cast<Handle>(value);
