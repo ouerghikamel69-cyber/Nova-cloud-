@@ -29,7 +29,7 @@ jobs:
         with:
           channel: ${{ env.FLUTTER_CHANNEL }}
       - name: Generate platform projects
-        run: flutter create --platforms=android,ios,web,windows,macos,linux --org com.nova --project-name cloud .
+        run: flutter create --platforms=android,ios,web,windows,macos --org com.nova --project-name cloud .
       - name: Configure Firebase Gradle plugin
         run: python .github/scripts/configure_android_firebase.py
       - name: Configure release signing (when repository secrets are supplied)
@@ -142,29 +142,50 @@ jobs:
       - name: Install Vulkan SDK and shader compiler
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
           choco install vulkan-sdk --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { throw "Vulkan SDK installation failed" }
           $sdk = Get-ChildItem "C:\\VulkanSDK" -Directory | Sort-Object Name -Descending | Select-Object -First 1
           if (!$sdk) { throw "Vulkan SDK installation not found" }
+          $env:VULKAN_SDK = $sdk.FullName
+          $env:Vulkan_INCLUDE_DIR = Join-Path $sdk.FullName "Include"
+          $env:Vulkan_LIBRARY = Join-Path $sdk.FullName "Lib\\vulkan-1.lib"
+          if (!(Test-Path $env:Vulkan_LIBRARY)) { throw "Vulkan import library not found: $env:Vulkan_LIBRARY" }
           "$($sdk.FullName)\\Bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
-          "$($sdk.FullName)\\Include" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          "VULKAN_SDK=$($sdk.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "Vulkan_INCLUDE_DIR=$env:Vulkan_INCLUDE_DIR" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "Vulkan_LIBRARY=$env:Vulkan_LIBRARY" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Compile NOVA FRGT shaders
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
           New-Item -ItemType Directory -Force -Path "$env:TEMP\\nova-frgt-spirv" | Out-Null
           glslangValidator -V --target-env vulkan1.2 -S comp native/frgt/shaders/frame_generation.comp -o "$env:TEMP\\nova-frgt-spirv\\frame_generation.spv"
+          if ($LASTEXITCODE -ne 0) { throw "frame_generation.comp compilation failed" }
           glslangValidator -V --target-env vulkan1.2 -S comp native/frgt/shaders/motion_estimation.comp -o "$env:TEMP\\nova-frgt-spirv\\motion_estimation.spv"
+          if ($LASTEXITCODE -ne 0) { throw "motion_estimation.comp compilation failed" }
           glslangValidator -V --target-env vulkan1.2 -S comp native/frgt/shaders/ai_uhd_upscale.comp -o "$env:TEMP\\nova-frgt-spirv\\ai_uhd_upscale.spv"
+          if ($LASTEXITCODE -ne 0) { throw "ai_uhd_upscale.comp compilation failed" }
           glslangValidator -V --target-env vulkan1.2 -S rgen native/frgt/shaders/raygen.rgen -o "$env:TEMP\\nova-frgt-spirv\\raygen.spv"
+          if ($LASTEXITCODE -ne 0) { throw "raygen.rgen compilation failed" }
           glslangValidator -V --target-env vulkan1.2 -S rmiss native/frgt/shaders/miss.rmiss -o "$env:TEMP\\nova-frgt-spirv\\miss.spv"
+          if ($LASTEXITCODE -ne 0) { throw "miss.rmiss compilation failed" }
           glslangValidator -V --target-env vulkan1.2 -S rchit native/frgt/shaders/closesthit.rchit -o "$env:TEMP\\nova-frgt-spirv\\closesthit.spv"
+          if ($LASTEXITCODE -ne 0) { throw "closesthit.rchit compilation failed" }
       - name: Compile NOVA FRGT Vulkan runtime
         shell: pwsh
         run: |
-          cmake -S native/frgt/runtime -B "$env:TEMP\\nova-frgt-runtime-build" -A x64 -DCMAKE_BUILD_TYPE=Release
+          $ErrorActionPreference = "Stop"
+          cmake -S native/frgt/runtime -B "$env:TEMP\\nova-frgt-runtime-build" -A x64 -DCMAKE_BUILD_TYPE=Release "-DVulkan_INCLUDE_DIR=$env:Vulkan_INCLUDE_DIR" "-DVulkan_LIBRARY=$env:Vulkan_LIBRARY"
+          if ($LASTEXITCODE -ne 0) { throw "Vulkan runtime CMake configure failed" }
           cmake --build "$env:TEMP\\nova-frgt-runtime-build" --config Release --parallel 2
+          if ($LASTEXITCODE -ne 0) { throw "Vulkan runtime compilation failed" }
           ctest --test-dir "$env:TEMP\\nova-frgt-runtime-build" -C Release --output-on-failure
+          if ($LASTEXITCODE -ne 0) { throw "Vulkan runtime tests failed" }
           python native/frgt/models/validate_uhd_sr_contract.py
+          if ($LASTEXITCODE -ne 0) { throw "UHD SR model contract validation failed" }
           python -m py_compile native/frgt/models/train_uhd_sr.py native/frgt/models/validate_uhd_sr_contract.py
+          if ($LASTEXITCODE -ne 0) { throw "FRGT model Python syntax validation failed" }
 
   apple:
     name: iOS and macOS builds
