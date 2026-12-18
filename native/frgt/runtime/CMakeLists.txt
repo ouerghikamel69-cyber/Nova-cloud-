@@ -15,8 +15,20 @@ target_include_directories(nova_frgt_vulkan_probe PUBLIC ${CMAKE_CURRENT_SOURCE_
 target_compile_features(nova_frgt_vulkan_probe PUBLIC cxx_std_17)
 target_link_libraries(nova_frgt_vulkan_probe PUBLIC Vulkan::Vulkan)
 
+add_library(nova_frgt_sdk SHARED sdk_runtime.cpp)
+target_include_directories(nova_frgt_sdk PUBLIC
+  ${CMAKE_CURRENT_SOURCE_DIR}/../sdk
+  ${CMAKE_CURRENT_SOURCE_DIR}
+)
+target_compile_features(nova_frgt_sdk PUBLIC cxx_std_17)
+target_compile_definitions(nova_frgt_sdk PRIVATE NOVA_FRGT_SDK_BUILD)
+
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(nova_frgt_sdk_runtime_test sdk_runtime_test.cpp)
+  target_link_libraries(nova_frgt_sdk_runtime_test PRIVATE nova_frgt_sdk)
+  add_test(NAME nova_frgt_sdk_runtime_test COMMAND nova_frgt_sdk_runtime_test)
+
   add_executable(nova_frgt_vulkan_capabilities_test
     vulkan_capabilities_test.cpp
   )
