@@ -210,7 +210,7 @@ void main() {
     final b = Uint8List(width * height * 4);
     for (var y = 0; y < height; y++) {
       for (var x = 0; x < width; x++) {
-        final value = ((x * 37 + y * 53 + x * y * 11) % 251) + 1;
+        final value = ((x * 11 + y * 7 + x * y * 2) % 200) + 20;
         final i = (y * width + x) * 4;
         a[i] = value;
         a[i + 1] = (value * 3) % 256;
