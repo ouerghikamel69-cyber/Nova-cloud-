@@ -59,6 +59,10 @@ if(BUILD_TESTING)
   target_link_libraries(nova_frgt_compute_descriptors_test PRIVATE nova_frgt_vulkan_probe)
   add_test(NAME nova_frgt_compute_descriptors_test COMMAND nova_frgt_compute_descriptors_test)
 
+  add_executable(nova_frgt_compute_submit_test compute_submit_test.cpp)
+  target_link_libraries(nova_frgt_compute_submit_test PRIVATE nova_frgt_vulkan_probe)
+  add_test(NAME nova_frgt_compute_submit_test COMMAND nova_frgt_compute_submit_test)
+
   add_executable(nova_frgt_compute_sync_test compute_sync_test.cpp)
   target_link_libraries(nova_frgt_compute_sync_test PRIVATE nova_frgt_vulkan_probe)
   add_test(NAME nova_frgt_compute_sync_test COMMAND nova_frgt_compute_sync_test)
