@@ -29,7 +29,7 @@ jobs:
         with:
           channel: ${{ env.FLUTTER_CHANNEL }}
       - name: Generate platform projects
-        run: flutter create --platforms=android,ios,web,windows,macos --org com.nova --project-name cloud .
+        run: flutter create --platforms=android,web,windows --org com.nova --project-name cloud .
       - name: Configure Firebase Gradle plugin
         run: python .github/scripts/configure_android_firebase.py
       - name: Configure release signing (when repository secrets are supplied)
@@ -186,32 +186,3 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "UHD SR model contract validation failed" }
           python -m py_compile native/frgt/models/train_uhd_sr.py native/frgt/models/validate_uhd_sr_contract.py
           if ($LASTEXITCODE -ne 0) { throw "FRGT model Python syntax validation failed" }
-
-  apple:
-    name: iOS and macOS builds
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: ${{ env.FLUTTER_CHANNEL }}
-      - name: Generate Apple platform projects
-        run: flutter create --platforms=ios,macos --org com.nova --project-name cloud .
-      - name: Build iOS (unsigned)
-        run: flutter build ios --release --no-codesign --dart-define=NOVA_API_BASE_URL=${{ vars.NOVA_API_BASE_URL }}
-      - name: Package iOS build output
-        run: |
-          cd build/ios/iphoneos
-          zip -r ../../../nova-games-ios-unsigned.zip Runner.app
-      - uses: actions/upload-artifact@v4
-        with:
-          name: nova-games-ios-unsigned
-          path: nova-games-ios-unsigned.zip
-          if-no-files-found: error
-      - name: Build macOS release
-        run: flutter build macos --release --dart-define=NOVA_API_BASE_URL=${{ vars.NOVA_API_BASE_URL }}
-      - uses: actions/upload-artifact@v4
-        with:
-          name: nova-games-macos
-          path: build/macos/Build/Products/Release
-          if-no-files-found: error
