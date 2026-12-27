@@ -47,8 +47,7 @@ class _NovaFrgtVehicleLabState extends State<NovaFrgtVehicleLab> {
       _grading = prefs.getBool('frgt.car.grading') ?? _grading;
       _roughness = prefs.getDouble('frgt.car.roughness') ?? _roughness;
       _fogDensity = prefs.getDouble('frgt.car.fogDensity') ?? _fogDensity;
-      _bloomIntensity = prefs.getDouble('frgt.car.bloom') == null
-          ? _bloomIntensity : prefs.getDouble('frgt.car.bloom') == true ? .62 : 0;
+      _bloomIntensity = prefs.getDouble('frgt.car.bloomIntensity') ?? _bloomIntensity;
       _exposure = prefs.getDouble('frgt.car.exposure') ?? _exposure;
       _loading = false;
     });
@@ -263,7 +262,7 @@ class _FrgtCarPainter extends CustomPainter {
     final bodyColor = pbr ? const Color(0xFF172B62) : const Color(0xFF30343B);
     canvas.drawPath(body, Paint()..shader = LinearGradient(
       begin: Alignment.topCenter, end: Alignment.bottomCenter,
-      colors: [Color.lerp(bodyColor, Colors.white, .28 + exposure.clamp(-.5,.5) * .15)!,
+      colors: [Color.lerp(bodyColor, Colors.white, (.28 + exposure.clamp(-.5,.5) * .15).toDouble())!,
         bodyColor, const Color(0xFF050914)],
     ).createShader(body.getBounds()));
     canvas.drawPath(body, Paint()
