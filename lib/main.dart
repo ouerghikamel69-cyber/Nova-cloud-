@@ -7,6 +7,7 @@ import 'firebase_bootstrap.dart';
 import 'widgets/nova_auth_panel.dart';
 import 'widgets/nova_controller_panel.dart';
 import 'widgets/nova_settings_hub.dart';
+import 'widgets/nova_frgt_vehicle_lab.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:http/http.dart' as http;
 import 'engine/nova_engine.dart';
@@ -670,6 +671,7 @@ WITHOUT LIMITS', style: TextStyle(fontSize: 31, height: 1.03, fontWeight: FontWe
     const Text('اختر ملفاً وعدّل المؤثرات. جسر Android الأصلي يقرأ قدرات الجهاز ويضبط نافذة NOVA؛ أما إعدادات الرسوم داخل الألعاب فتحتاج دعماً خاصاً بكل محرك أو طبقة توافق.'),
     const SizedBox(height: 14),
     _frgtPanel(),
+    const NovaFrgtVehicleLab(),
     const SizedBox(height: 14),
     Wrap(spacing: 8, runSpacing: 8, children: [
       ChoiceChip(label: const Text('ULTRA • 4K / 120 FPS'), selected: qualityProfile == 'NOVA ULTRA', onSelected: (_) => setState(() { qualityProfile = 'NOVA ULTRA'; renderScale = 1; fpsTarget = 120; motionBlur = 0; rayTracing = 2; shadowQuality = 3; textureQuality = 3; reflections = true; antiAliasing = true; autoResolution = true; framePacing = true; })),
