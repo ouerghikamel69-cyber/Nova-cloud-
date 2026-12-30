@@ -18,12 +18,15 @@ class NovaFrgtCore {
   final NovaFrgtMetrics metrics = NovaFrgtMetrics();
 
   static const int maxFramePixels = 16 * 1024 * 1024;
+  static const int minBlockSize = 2;
+  static const int maxBlockSize = 64;
+  static const int maxSearchRadius = 16;
+
   bool _enabled = true;
 
   bool get enabled => _enabled;
   String get activeBackend => backendRegistry.activeBackend.id;
 
-  /// A capability is true only when the selected backend reports it.
   NovaFrgtCapabilities get capabilities {
     final backend = backendRegistry.activeBackend;
     final caps = backend.capabilities;
@@ -52,6 +55,16 @@ class NovaFrgtCore {
     if (!_enabled) {
       throw StateError('NOVA FRGT is disabled by the user or safety policy.');
     }
+    if (blockSize < minBlockSize || blockSize > maxBlockSize) {
+      throw ArgumentError.value(
+        blockSize, 'blockSize', 'Must be between $minBlockSize and $maxBlockSize.',
+      );
+    }
+    if (searchRadius < 0 || searchRadius > maxSearchRadius) {
+      throw ArgumentError.value(
+        searchRadius, 'searchRadius', 'Must be between 0 and $maxSearchRadius.',
+      );
+    }
     securityPolicy.validateFrameInput(
       width: width,
       height: height,
@@ -70,8 +83,6 @@ class NovaFrgtCore {
   }
 }
 
-/// Conservative defaults: no game injection, anti-cheat interference,
-/// privilege escalation, credential collection, or silent external capture.
 class NovaFrgtSecurityPolicy {
   const NovaFrgtSecurityPolicy({
     this.allowNOVAOwnedFrameBuffers = true,
@@ -99,7 +110,8 @@ class NovaFrgtSecurityPolicy {
     if (!allowNOVAOwnedFrameBuffers) {
       throw StateError('NOVA-owned frame processing is disabled by policy.');
     }
-    if (width <= 0 || height <= 0 || width > maxPixels ~/ height) {
+    if (maxPixels <= 0 || width <= 0 || height <= 0 ||
+        width > maxPixels ~/ height) {
       throw ArgumentError('Frame dimensions exceed the safe processing limit.');
     }
     final expectedBytes = width * height * 4;
