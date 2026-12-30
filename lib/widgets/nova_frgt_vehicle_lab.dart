@@ -231,7 +231,7 @@ class _FrgtCarPainter extends CustomPainter {
     required this.fog, required this.rayTracing, required this.grading,
     required this.roughness, required this.fogDensity,
     required this.bloomIntensity, required this.exposure,
-  });
+  }) : super(repaint: animation);
 
   final Animation<double> animation;
   final bool pbr, planar, bloom, fog, rayTracing, grading;
