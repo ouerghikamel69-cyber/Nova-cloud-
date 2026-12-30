@@ -19,9 +19,7 @@ class NovaFrgtEngine {
     if (width <= 0 || height <= 0) {
       throw ArgumentError('Frame dimensions must be positive.');
     }
-    if (blockSize < 2 || searchRadius < 0) {
-      throw ArgumentError('Invalid block size or search radius.');
-    }
+    if (blockSize < 2 || blockSize > 64 || searchRadius < 0 || searchRadius > 16) {\n      throw ArgumentError('blockSize must be 2..64 and searchRadius must be 0..16.');\n    }
     final expected = width * height * 4;
     if (frameA.length != expected || frameB.length != expected) {
       throw ArgumentError('Both frames must be width × height RGBA buffers.');
