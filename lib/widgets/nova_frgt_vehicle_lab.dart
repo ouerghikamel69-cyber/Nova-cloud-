@@ -15,7 +15,23 @@ class NovaFrgtVehicleLab extends StatefulWidget {
   State<NovaFrgtVehicleLab> createState() => _NovaFrgtVehicleLabState();
 }
 
-class _NovaFrgtVehicleLabState extends State<NovaFrgtVehicleLab> {
+class _NovaFrgtVehicleLabState extends State<NovaFrgtVehicleLab> with SingleTickerProviderStateMixin {
+  late final AnimationController _motion;
+
+  @override
+  void initState() {
+    super.initState();
+    _motion = AnimationController(vsync: this, duration: const Duration(seconds: 7))..repeat();
+    _loadProfile();
+  }
+
+  @override
+  void dispose() {
+    _motion.dispose();
+    super.dispose();
+  }
+
+  // Profile loading is kept separate from the animation lifecycle.
   bool _pbr = true;
   bool _planar = true;
   bool _bloom = true;
@@ -28,12 +44,6 @@ class _NovaFrgtVehicleLabState extends State<NovaFrgtVehicleLab> {
   double _exposure = .1;
   String _preset = 'Cinematic';
   bool _loading = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadProfile();
-  }
 
   Future<void> _loadProfile() async {
     final prefs = await SharedPreferences.getInstance();
@@ -124,6 +134,7 @@ class _NovaFrgtVehicleLabState extends State<NovaFrgtVehicleLab> {
             width: double.infinity,
             child: CustomPaint(
               painter: _FrgtCarPainter(
+                animation: _motion,
                 pbr: _pbr, planar: _planar, bloom: _bloom, fog: _fog,
                 rayTracing: _rayTracing, grading: _grading,
                 roughness: _roughness, fogDensity: _fogDensity,
@@ -214,18 +225,22 @@ class _NovaFrgtVehicleLabState extends State<NovaFrgtVehicleLab> {
 }
 
 class _FrgtCarPainter extends CustomPainter {
-  const _FrgtCarPainter({
+  _FrgtCarPainter({
+    required this.animation,
     required this.pbr, required this.planar, required this.bloom,
     required this.fog, required this.rayTracing, required this.grading,
     required this.roughness, required this.fogDensity,
     required this.bloomIntensity, required this.exposure,
   });
 
+  final Animation<double> animation;
   final bool pbr, planar, bloom, fog, rayTracing, grading;
   final double roughness, fogDensity, bloomIntensity, exposure;
 
   @override
   void paint(Canvas canvas, Size size) {
+    final phase = animation.value * math.pi * 2;
+    final drift = math.sin(phase) * size.width * .018;
     final base = grading ? const Color(0xFF080D25) : const Color(0xFF18202B);
     canvas.drawRect(Offset.zero & size, Paint()..shader = LinearGradient(
       colors: [base, const Color(0xFF182D50), const Color(0xFF080A12)],
@@ -248,6 +263,8 @@ class _FrgtCarPainter extends CustomPainter {
     canvas.drawLine(Offset(0, horizon), Offset(size.width, horizon),
       Paint()..color = _frgtViolet.withOpacity(.4)..strokeWidth = 1.5);
 
+    canvas.save();
+    canvas.translate(drift, math.sin(phase * .5) * 2.0);
     final body = Path()
       ..moveTo(size.width * .17, size.height * .70)
       ..lineTo(size.width * .25, size.height * .57)
@@ -330,12 +347,17 @@ class _FrgtCarPainter extends CustomPainter {
           const Color(0xFFB6C5E8).withOpacity(fogDensity * .12)],
       ).createShader(Offset.zero & size));
     }
+    canvas.restore();
   }
 
   @override
   bool shouldRepaint(covariant _FrgtCarPainter old) =>
+    animation.value != old.animation.value ||
     pbr != old.pbr || planar != old.planar || bloom != old.bloom ||
     fog != old.fog || rayTracing != old.rayTracing || grading != old.grading ||
     roughness != old.roughness || fogDensity != old.fogDensity ||
     bloomIntensity != old.bloomIntensity || exposure != old.exposure;
+
+  @override
+  bool shouldRebuildSemantics(covariant _FrgtCarPainter oldDelegate) => false;
 }
