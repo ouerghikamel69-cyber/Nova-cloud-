@@ -24,3 +24,12 @@ The Account Hub lists official entry points for Steam, Epic Games, PlayStation N
 
 ## Release gate
 Do not label a provider as connected until the backend has verified the provider identity and persisted the connection. Do not claim full library import until a permitted API has returned the data successfully.
+
+
+## NOVA storefront directory
+
+The NOVA ALL-GAMES HUB exposes official web entry points for:
+- PC storefronts and publisher launchers: Steam, Epic Games Store, Rockstar Games, EA app, Ubisoft Connect, Battle.net, Riot Games, GOG, Xbox/PC Game Pass, Microsoft Store, Amazon Games, itch.io, Humble Store, Fanatical, Green Man Gaming, IndieGala, Game Jolt, Minecraft and Roblox.
+- Console/mobile storefronts: PlayStation Store, Nintendo eShop, Google Play and Google Play Games for PC.
+
+These are official-site shortcuts opened through the platform browser. They do not install a desktop launcher, embed a third-party account session, or prove account linking. The Account Hub must display a provider as unlinked until a documented provider authorization flow has been verified by the NOVA backend. Store purchases and downloads remain with each provider.
