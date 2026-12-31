@@ -1,0 +1,94 @@
+name: NOVA FRGT validation
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, "feat/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  flutter-validation:
+    name: Flutter analyze and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Resolve packages
+        run: flutter pub get
+      - name: Static analysis
+        run: flutter analyze --no-pub
+      - name: Unit and widget tests
+        run: flutter test --no-pub --reporter expanded
+
+  android-debug:
+    name: Android debug build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build apk --debug --no-pub
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nova-android-debug
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+
+  windows-build:
+    name: Windows desktop build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate Windows runner if absent
+        shell: pwsh
+        run: |
+          if (!(Test-Path windows/runner)) {
+            flutter create --platforms=windows --project-name nova_cloud .
+          }
+      - run: flutter pub get
+      - run: flutter build windows --release --no-pub
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nova-windows-release
+          path: build/windows/x64/runner/Release/
+          if-no-files-found: error
+
+  linux-build:
+    name: Linux desktop build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux desktop dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate Linux runner if absent
+        run: |
+          if [ ! -d linux/runner ]; then
+            flutter create --platforms=linux --project-name nova_cloud .
+          fi
+      - run: flutter pub get
+      - run: flutter build linux --release --no-pub
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nova-linux-release
+          path: build/linux/x64/release/bundle/
+          if-no-files-found: error
