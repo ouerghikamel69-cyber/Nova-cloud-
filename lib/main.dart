@@ -406,11 +406,6 @@ class _NovaHomeState extends State<NovaHome> {
     ));
   }
 
-  Widget _heroChip(IconData icon, String label) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-    decoration: BoxDecoration(color: Colors.black.withOpacity(.24), borderRadius: BorderRadius.circular(30), border: Border.all(color: cyan.withOpacity(.28))),
-    child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 15, color: cyan), const SizedBox(width: 5), Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold))]),
-  );
 
   Widget _home() => ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 110), children: [
     Container(height: 250, padding: const EdgeInsets.all(22), decoration: BoxDecoration(
@@ -979,18 +974,11 @@ class _NovaHomeState extends State<NovaHome> {
         ])),
       ])));
 
-  Widget _cloudTile(String name, String desc, String url) => Card(color: panel, margin: const EdgeInsets.only(bottom: 12),
-    child: ListTile(leading: const CircleAvatar(child: Icon(Icons.cloud, color: cyan)),
-      title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
-      subtitle: Text(desc), trailing: const Icon(Icons.open_in_new, color: cyan), onTap: () => openLink(url)));
 
   Widget _platform(String name, String desc, String url) => Card(color: panel,
     child: ListTile(title: Text(name, style: const TextStyle(fontWeight: FontWeight.bold)),
       subtitle: Text(desc), trailing: const Icon(Icons.open_in_new, color: cyan), onTap: () => openLink(url)));
 
-  Widget _service(IconData icon, String title, String desc, String action, VoidCallback onTap) => Card(color: panel,
-    child: ListTile(leading: Icon(icon, color: cyan, size: 30), title: Text(title),
-      subtitle: Text(desc), trailing: TextButton(onPressed: onTap, child: Text(action))));
 
   Widget _setting(String title, String value) => Card(color: panel,
     child: ListTile(leading: const Icon(Icons.display_settings, color: cyan), title: Text(title), subtitle: Text(value)));

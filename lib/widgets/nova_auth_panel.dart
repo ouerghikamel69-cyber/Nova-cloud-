@@ -8,7 +8,6 @@ import '../firebase_bootstrap.dart';
 
 const _panel = Color(0xFF141B2B);
 const _cyan = Color(0xFF22D3EE);
-const _violet = Color(0xFF8B5CF6);
 
 class NovaAuthPanel extends StatefulWidget {
   const NovaAuthPanel({super.key});
