@@ -92,3 +92,27 @@ jobs:
           name: nova-linux-release
           path: build/linux/x64/release/bundle/
           if-no-files-found: error
+
+  native-vulkan-validation:
+    name: Native Vulkan and shader validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Vulkan SDK headers and shader compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build g++ libvulkan-dev glslang-tools
+      - name: Configure native runtime
+        run: cmake -S native/frgt/runtime -B build/frgt -G Ninja -DCMAKE_BUILD_TYPE=Release
+      - name: Compile native runtime
+        run: cmake --build build/frgt --parallel 2
+      - name: Compile compute shaders
+        run: |
+          mkdir -p build/shaders
+          glslangValidator -V --target-env vulkan1.2 native/frgt/shaders/frame_generation.comp -o build/shaders/frame_generation.spv
+          glslangValidator -V --target-env vulkan1.2 native/frgt/shaders/ai_uhd_upscale.comp -o build/shaders/ai_uhd_upscale.spv
+      - name: Compile ray tracing shader stages
+        run: |
+          glslangValidator -V --target-env vulkan1.2 native/frgt/shaders/raygen.rgen -o build/shaders/raygen.spv
+          glslangValidator -V --target-env vulkan1.2 native/frgt/shaders/closesthit.rchit -o build/shaders/closesthit.spv
+          glslangValidator -V --target-env vulkan1.2 native/frgt/shaders/miss.rmiss -o build/shaders/miss.spv
